@@ -7,17 +7,16 @@ type Part = { mesh: THREE.Object3D; solid?: THREE.Mesh; final?: THREE.Material; 
 const INK = new THREE.Color('#161310');
 
 /**
- * Material de nanquim: papel nas áreas iluminadas, hachura diagonal nos meios-tons
- * e hachura cruzada nas sombras, com traço de espessura constante na tela.
+ * Cel shading em três faixas chapadas, como em jogos com contorno (sem hachura de tela,
+ * que "escorre" quando o modelo gira). A sombra fica presa ao modelo e à luz.
  */
-function hatchMaterial(base: string, dpr: number, side: THREE.Side = THREE.FrontSide) {
+function hatchMaterial(base: string, _dpr: number, side: THREE.Side = THREE.FrontSide) {
   return new THREE.ShaderMaterial({
     side,
     uniforms: {
       base: { value: new THREE.Color(base) },
       ink: { value: INK },
       L: { value: new THREE.Vector3(0.8, 0.45, 0.4).normalize() },
-      dpr: { value: dpr },
     },
     vertexShader: /* glsl */ `
       varying vec3 vN;
@@ -26,24 +25,16 @@ function hatchMaterial(base: string, dpr: number, side: THREE.Side = THREE.Front
         gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
       }`,
     fragmentShader: /* glsl */ `
-      uniform vec3 base; uniform vec3 ink; uniform vec3 L; uniform float dpr;
+      uniform vec3 base; uniform vec3 ink; uniform vec3 L;
       varying vec3 vN;
-      float hatch(vec2 p, float dir, float period, float w) {
-        float u = (p.x + dir * p.y) / period;
-        float d = abs(fract(u) - 0.5) * period;
-        return 1.0 - smoothstep(w - 0.6, w + 0.6, d);
-      }
       void main() {
         vec3 n = normalize(vN);
         if (!gl_FrontFacing) n = -n;
         float lit = dot(n, L) * 0.5 + 0.5;
-        vec2 p = gl_FragCoord.xy / dpr;
-        float a = hatch(p, 1.0, 5.0, 0.55) * smoothstep(0.62, 0.5, lit);
-        float b = hatch(p, -1.0, 5.0, 0.55) * smoothstep(0.42, 0.3, lit);
-        float c = hatch(p, 1.0, 2.5, 0.5) * smoothstep(0.22, 0.12, lit);
-        float k = max(max(a, b), c);
-        vec3 col = base * mix(0.9, 1.04, smoothstep(0.3, 0.9, lit));
-        gl_FragColor = vec4(mix(col, ink, k * 0.92), 1.0);
+        // três faixas com borda levemente suave, para não serrilhar
+        float band = 0.62 + 0.2 * smoothstep(0.38, 0.42, lit) + 0.2 * smoothstep(0.68, 0.72, lit);
+        vec3 col = mix(ink, base, band);
+        gl_FragColor = vec4(col, 1.0);
       }`,
   });
 }
