@@ -1,0 +1,32 @@
+---
+import { site } from '../data/site';
+const year = new Date().getFullYear();
+---
+<footer>
+  <div class="wrap cta">
+    <h2 class="gold-text">Seu jogo merece itens lendários.</h2>
+    <a class="btn btn-gold" href="#orcamento">Começar minha missão</a>
+  </div>
+  <div class="wrap bottom">
+    <a class="logo gold-text" href={import.meta.env.BASE_URL}>{site.name}</a>
+    <nav aria-label="Redes">
+      {site.socials.map((s) => <a href={s.href} target="_blank" rel="noopener me">{s.label}</a>)}
+      {site.email && <a href={`mailto:${site.email}`}>{site.email}</a>}
+      <a href={`https://wa.me/${site.whatsapp}`} target="_blank" rel="noopener">WhatsApp</a>
+    </nav>
+    <p class="copy">© {year} {site.name}. Todas as artes são autorais.</p>
+  </div>
+</footer>
+
+<style>
+  footer { position: relative; background: radial-gradient(ellipse 70% 80% at 50% 0%, rgb(138 92 255 / .28), transparent 70%), #08061a; border-top: 1px solid var(--line); padding-top: clamp(72px, 10vw, 130px); }
+  .cta { display: grid; justify-items: center; gap: 28px; text-align: center; padding-bottom: clamp(64px, 9vw, 110px); }
+  .cta h2 { font-size: clamp(32px, 5.4vw, 68px); max-width: 16ch; }
+  .bottom { display: flex; flex-wrap: wrap; gap: 16px 32px; align-items: center; padding-block: 28px; border-top: 1px solid var(--line); }
+  .logo { font: 900 24px var(--display); text-decoration: none; }
+  nav { display: flex; flex-wrap: wrap; gap: 6px 24px; font: 500 15px var(--hud); }
+  nav a { color: var(--muted); text-decoration: none; padding-block: 10px; overflow-wrap: anywhere; }
+  nav a:hover { color: var(--gold); }
+  .copy { margin-left: auto; color: var(--muted); font-size: 14px; }
+  @media (max-width: 700px) { .copy { margin-left: 0; } }
+</style>

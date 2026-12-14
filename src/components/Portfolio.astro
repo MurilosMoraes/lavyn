@@ -1,0 +1,121 @@
+---
+import { Image } from 'astro:assets';
+import type { ImageMetadata } from 'astro';
+import { portfolio, rarities, formats, engines } from '../data/site';
+
+const files = import.meta.glob<{ default: ImageMetadata }>('../assets/portfolio/*.{jpg,jpeg,png,webp}', { eager: true });
+const img = (name: string) => files[`../assets/portfolio/${name}`]?.default;
+const ticker = [...engines.filter((e) => e !== 'Outra'), ...formats];
+---
+<div class="ticker" aria-label="Formatos e engines atendidos">
+  <div class="track">
+    {[0, 1].map((n) => (
+      <ul aria-hidden={n === 1 ? 'true' : undefined}>
+        {ticker.map((t) => <li>{t}</li>)}
+      </ul>
+    ))}
+  </div>
+</div>
+
+<section id="portfolio" class="band">
+  <div class="wrap">
+    <div class="head reveal">
+      <p class="tagline">Inventário</p>
+      <h2>Traço de nanquim, alma de dark fantasy.</h2>
+      <p class="lede">Armas, relíquias e cenários desenhados à mão, com linha limpa e detalhe que aguenta zoom. Cada concept é feito para ser modelado: frente legível, silhueta forte e materiais claros.</p>
+    </div>
+
+    <ul class="inv">
+      {portfolio.map((p, i) => {
+        const src = img(p.image);
+        const r = rarities[p.rarity];
+        return src && (
+          <li class:list={['slot reveal', { wide: p.wide, tall: !p.wide }]} style={`--rc:${r.color};transition-delay:${i * 80}ms`}>
+            <button type="button" class="open" data-full={src.src} data-title={p.title} aria-label={`Ampliar ${p.title}`}>
+              <span class="paper">
+                <Image src={src} alt={`${p.title}: ${p.note}`} widths={[400, 700, 1100]} sizes={p.wide ? '(max-width: 760px) 92vw, 50vw' : '(max-width: 760px) 46vw, 25vw'} />
+              </span>
+            </button>
+            <div class="meta">
+              <p class="rar">{r.label}</p>
+              <h3>{p.title}</h3>
+              <p class="kind">{p.kind}</p>
+              <p class="note">{p.note}</p>
+            </div>
+          </li>
+        );
+      })}
+      {[0, 1].map(() => (
+        <li class="slot empty reveal">
+          <a href="#orcamento">
+            <svg viewBox="0 0 48 48" width="44" height="44" aria-hidden="true"><path d="M24 6l14 18-14 18-14-18z" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linejoin="round"/><path d="M24 17v14M17 24h14" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"/></svg>
+            <strong>Slot livre</strong>
+            <span>O próximo item pode ser do seu jogo</span>
+          </a>
+        </li>
+      ))}
+    </ul>
+  </div>
+
+  <dialog id="lightbox" aria-label="Arte ampliada">
+    <form method="dialog"><button class="close" aria-label="Fechar">✕</button></form>
+    <img alt="" />
+    <p class="lb-title"></p>
+  </dialog>
+</section>
+
+<script>
+  const dlg = document.getElementById('lightbox') as HTMLDialogElement;
+  const im = dlg.querySelector('img')!;
+  const title = dlg.querySelector('.lb-title')!;
+  document.querySelectorAll<HTMLButtonElement>('.open').forEach((b) =>
+    b.addEventListener('click', () => {
+      im.src = b.dataset.full!;
+      im.alt = b.dataset.title!;
+      title.textContent = b.dataset.title!;
+      dlg.showModal();
+    }),
+  );
+  dlg.addEventListener('click', (e) => { if (e.target === dlg) dlg.close(); });
+</script>
+
+<style>
+  .ticker { background: linear-gradient(180deg, #ffe08a, var(--gold) 50%, var(--gold-deep)); color: #2a1800; overflow: hidden; padding-block: 14px; }
+  .track { display: flex; width: max-content; animation: slide 40s linear infinite; }
+  .ticker ul { display: flex; list-style: none; margin: 0; padding: 0; }
+  .ticker li { font: 700 clamp(16px, 2vw, 21px) var(--hud); white-space: nowrap; padding-inline: 22px; display: flex; align-items: center; gap: 44px; }
+  .ticker li::after { content: ''; width: 9px; height: 9px; background: currentColor; transform: rotate(45deg); }
+  @keyframes slide { to { transform: translateX(-50%); } }
+
+  .inv { list-style: none; padding: 0; margin: 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); grid-auto-rows: minmax(260px, auto); gap: clamp(12px, 1.6vw, 20px); }
+  .tall { grid-row: span 2; }
+  .wide { grid-column: span 2; }
+  @media (max-width: 760px) { .inv { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+
+  .slot { position: relative; display: flex; flex-direction: column; background: linear-gradient(180deg, var(--night-3), var(--night-2)); border: 1px solid var(--line); clip-path: var(--cut); transition: border-color .3s, box-shadow .3s; }
+  .slot:not(.empty):hover { border-color: var(--rc); box-shadow: inset 0 0 40px color-mix(in srgb, var(--rc) 22%, transparent); }
+  .open { all: unset; cursor: zoom-in; display: block; flex: 1; padding: 12px 12px 0; }
+  .open:focus-visible { outline: 3px solid var(--mana); outline-offset: -3px; }
+  .paper { display: grid; place-items: center; height: 100%; min-height: 220px; background: #f3eee2; overflow: hidden; }
+  .paper :global(img) { width: 100%; height: 100%; object-fit: contain; mix-blend-mode: multiply; transition: transform .7s cubic-bezier(.2,.7,.2,1); }
+  .tall .paper :global(img) { padding: 6% 10%; max-height: 640px; }
+  .wide .paper :global(img) { object-fit: cover; }
+  .slot:hover .paper :global(img) { transform: scale(1.04); }
+  .meta { padding: 16px 18px 20px; display: grid; gap: 4px; }
+  .rar { font: 700 13px var(--hud); color: var(--rc); display: flex; align-items: center; gap: 8px; }
+  .rar::before { content: ''; width: 8px; height: 8px; background: currentColor; transform: rotate(45deg); box-shadow: 0 0 10px currentColor; }
+  .kind { font: 500 14px var(--hud); color: var(--muted); }
+  .note { font-size: 15px; color: var(--muted); margin-top: 4px; }
+
+  .empty { border-style: dashed; background: transparent; clip-path: none; border-radius: 4px; }
+  .empty a { flex: 1; display: grid; place-content: center; justify-items: center; gap: 8px; text-align: center; padding: 24px; text-decoration: none; color: var(--muted); transition: color .3s; }
+  .empty strong { font: 700 17px var(--hud); color: var(--ink); }
+  .empty span { font-size: 14px; max-width: 22ch; }
+  .empty:hover a { color: var(--gold); }
+
+  dialog { padding: 0; border: 1px solid var(--gold); background: #f3eee2; max-width: min(94vw, 1200px); max-height: 92vh; }
+  dialog::backdrop { background: rgb(8 6 20 / .88); backdrop-filter: blur(4px); }
+  dialog img { max-height: 84vh; width: auto; margin: auto; }
+  .lb-title { background: var(--night); color: var(--gold); font: 700 17px var(--display); padding: 12px 18px; }
+  .close { position: absolute; top: 8px; right: 8px; width: 44px; height: 44px; border: 0; background: var(--night); color: var(--ink); font-size: 18px; cursor: pointer; }
+</style>

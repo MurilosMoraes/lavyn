@@ -1,0 +1,232 @@
+---
+import { pricing, engines, site } from '../data/site';
+---
+<section id="orcamento" class="band quote">
+  <div class="wrap">
+    <div class="head reveal">
+      <p class="tagline">A forja</p>
+      <h2>Monte o pedido e veja a estimativa na hora.</h2>
+      <p class="lede">Escolha o tipo de asset e o estilo. A faixa de preço muda enquanto você mexe, e o briefing chega para mim do jeito que você montou.</p>
+    </div>
+
+    <form id="quote" class="q" novalidate>
+      <div class="fields">
+        <fieldset>
+          <legend>O que você precisa?</legend>
+          <div class="types">
+            {pricing.types.map((t, i) => (
+              <label class="type">
+                <input type="radio" name="type" value={t.id} checked={i === 0} />
+                <span><b>{t.label}</b><small>{t.hint}</small></span>
+              </label>
+            ))}
+          </div>
+        </fieldset>
+
+        <fieldset>
+          <legend>Estilo</legend>
+          <div class="pills">
+            {pricing.styles.map((s, i) => (
+              <label class="pill"><input type="radio" name="style" value={s.id} checked={i === 1} /><span>{s.label}</span></label>
+            ))}
+          </div>
+        </fieldset>
+
+        <div class="row">
+          <label class="field">
+            <span>Quantidade de assets: <output id="qty-out" for="qty">1</output></span>
+            <input id="qty" name="qty" type="range" min="1" max="20" value="1" />
+          </label>
+          <label class="field">
+            <span>Engine</span>
+            <select name="engine">{engines.map((e) => <option>{e}</option>)}</select>
+          </label>
+        </div>
+
+        <fieldset>
+          <legend>Extras</legend>
+          <div class="pills">
+            {pricing.extras.map((x) => (
+              <label class="pill"><input type="checkbox" name="extras" value={x.id} /><span>{x.label}</span></label>
+            ))}
+            <label class="pill"><input type="checkbox" name="rush" value="1" /><span>Preciso com urgência</span></label>
+          </div>
+        </fieldset>
+
+        <div class="row">
+          <label class="field"><span>Seu nome</span><input name="name" autocomplete="name" required /></label>
+          <label class="field"><span>E-mail</span><input name="email" type="email" autocomplete="email" required /></label>
+        </div>
+        <label class="field"><span>Conte sobre o jogo e o asset</span><textarea name="details" rows="4" placeholder="Ex.: jogo de fazenda para mobile, câmera isométrica. Preciso de 6 props de cozinha no estilo do meu personagem."></textarea></label>
+        <label class="field"><span>Link de referências <small>(opcional)</small></span><input name="refs" type="url" placeholder="Pinterest, Drive, print do jogo" /></label>
+      </div>
+
+      <aside class="summary" aria-live="polite">
+        <p class="s-label">Estimativa</p>
+        <p class="est" id="est">R$ 0</p>
+        <p class="s-sub" id="est-sub">faixa de referência</p>
+        <ul class="lines" id="lines"></ul>
+        <button class="btn btn-gold" type="submit" id="send">Enviar briefing</button>
+        <p class="status" id="status" role="status"></p>
+        <p class="alt">Prefere conversar? <a id="wa" href={`https://wa.me/${site.whatsapp}`} target="_blank" rel="noopener">Chamar no WhatsApp</a>{site.email && <> ou escreva para <a href={`mailto:${site.email}`}>{site.email}</a></>}</p>
+      </aside>
+    </form>
+  </div>
+</section>
+
+<script>
+  import { pricing, site } from '../data/site';
+  import { sendBriefing } from '../scripts/briefing';
+
+  const form = document.getElementById('quote') as HTMLFormElement;
+  const $ = (id: string) => document.getElementById(id)!;
+  const brl = (n: number) => n.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL', maximumFractionDigits: 0 });
+  const round = (n: number) => Math.round(n / 50) * 50;
+
+  const read = () => {
+    const f = new FormData(form);
+    const type = pricing.types.find((t) => t.id === f.get('type'))!;
+    const style = pricing.styles.find((s) => s.id === f.get('style'))!;
+    const qty = Number(f.get('qty')) || 1;
+    const extras = pricing.extras.filter((x) => f.getAll('extras').includes(x.id));
+    const rush = f.get('rush') === '1';
+    const disc = qty >= 10 ? 0.15 : qty >= 5 ? 0.1 : 0;
+    const unit = type.base * style.mult * (1 + extras.reduce((s, x) => s + x.add, 0));
+    const total = unit * qty * (1 - disc) * (rush ? 1 + pricing.rush : 1);
+    return {
+      type, style, qty, extras, rush, disc,
+      low: round(total * 0.85), high: round(total * 1.15),
+      engine: String(f.get('engine')),
+      name: String(f.get('name') ?? '').trim(),
+      email: String(f.get('email') ?? '').trim(),
+      details: String(f.get('details') ?? '').trim(),
+      refs: String(f.get('refs') ?? '').trim(),
+    };
+  };
+
+  const message = (q: ReturnType<typeof read>) =>
+    [
+      `Olá, ${site.name}! Quero um orçamento.`,
+      `${q.qty}x ${q.type.label} · ${q.style.label} · ${q.engine}`,
+      q.extras.length ? `Extras: ${q.extras.map((x) => x.label).join(', ')}` : '',
+      q.rush ? 'Com urgência' : '',
+      `Estimativa do site: ${brl(q.low)} a ${brl(q.high)}`,
+      q.details && `Sobre o projeto: ${q.details}`,
+      q.refs && `Referências: ${q.refs}`,
+      q.name && `Nome: ${q.name}${q.email ? ` (${q.email})` : ''}`,
+    ].filter(Boolean).join('\n');
+
+  const render = () => {
+    const q = read();
+    $('qty-out').textContent = String(q.qty);
+    $('est').textContent = `${brl(q.low)} – ${brl(q.high)}`;
+    $('est-sub').textContent = q.qty > 1 ? `cerca de ${brl(round((q.low + q.high) / 2 / q.qty))} por asset` : 'faixa de referência';
+    const lines: string[] = [
+      `${q.qty}× ${q.type.label}`,
+      q.style.label,
+      ...q.extras.map((x) => x.label),
+      q.disc ? `Desconto de volume: ${q.disc * 100}%` : '',
+      q.rush ? `Urgência: +${pricing.rush * 100}%` : '',
+    ].filter(Boolean);
+    const ul = $('lines');
+    ul.replaceChildren(...lines.map((t) => Object.assign(document.createElement('li'), { textContent: t })));
+    ($('wa') as HTMLAnchorElement).href = `https://wa.me/${site.whatsapp}?text=${encodeURIComponent(message(q))}`;
+  };
+
+  form.addEventListener('input', render);
+  form.addEventListener('change', render);
+
+  // Botões dos pacotes já escolhem o tipo
+  document.querySelectorAll<HTMLElement>('[data-pick]').forEach((a) =>
+    a.addEventListener('click', () => {
+      const id = a.dataset.pick;
+      const r = form.querySelector<HTMLInputElement>(`input[name="type"][value="${id}"]`);
+      if (r) { r.checked = true; render(); }
+    }),
+  );
+
+  form.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const q = read();
+    const status = $('status');
+    if (!q.name || !/^\S+@\S+\.\S+$/.test(q.email)) {
+      status.textContent = 'Preencha seu nome e um e-mail válido para eu responder.';
+      status.dataset.state = 'error';
+      return;
+    }
+    const btn = $('send') as HTMLButtonElement;
+    btn.disabled = true;
+    status.dataset.state = '';
+    status.textContent = 'Enviando…';
+    const result = await sendBriefing({
+      name: q.name, email: q.email, asset_type: q.type.id, style: q.style.id, quantity: q.qty,
+      engine: q.engine, extras: [...q.extras.map((x) => x.id), ...(q.rush ? ['rush'] : [])],
+      details: q.details, refs: q.refs, estimate_low: q.low, estimate_high: q.high,
+    });
+    btn.disabled = false;
+    if (result === 'saved') {
+      status.dataset.state = 'ok';
+      status.textContent = `Recebi seu briefing, ${q.name.split(' ')[0]}! Respondo em até 1 dia útil no ${q.email}.`;
+      form.reset();
+      render();
+    } else {
+      status.dataset.state = 'ok';
+      status.textContent = 'Abrindo o WhatsApp com o seu briefing preenchido. Se não abrir, use o link abaixo.';
+      window.open(($('wa') as HTMLAnchorElement).href, '_blank', 'noopener');
+    }
+  });
+
+  render();
+</script>
+
+<style>
+  .quote { background: radial-gradient(ellipse 60% 50% at 100% 0%, rgb(242 193 78 / .1), transparent 70%), radial-gradient(ellipse 60% 60% at 0% 100%, rgb(138 92 255 / .2), transparent 70%), var(--night); border-top: 1px solid var(--line); }
+  .q { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); gap: clamp(20px, 3vw, 40px); align-items: start; }
+  @media (max-width: 900px) { .q { grid-template-columns: minmax(0, 1fr); } }
+  .fields { display: grid; gap: 28px; }
+  fieldset { border: 0; padding: 0; margin: 0; }
+  legend, .field > span { font: 700 15px var(--hud); margin-bottom: 12px; display: block; color: var(--ink); }
+  .field small { font-weight: 400; color: var(--muted); }
+
+  .types { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+  @media (max-width: 520px) { .types { grid-template-columns: minmax(0, 1fr); } }
+  .type, .pill { position: relative; cursor: pointer; }
+  .type input, .pill input { position: absolute; opacity: 0; inset: 0; margin: 0; cursor: pointer; }
+  .type span { display: grid; gap: 4px; padding: 16px 18px; background: var(--night-3); border: 1px solid var(--line); clip-path: var(--cut); transition: background-color .2s, border-color .2s, box-shadow .2s; }
+  .type b { font-family: var(--hud); }
+  .type small { color: var(--muted); font-size: 14px; }
+  .type input:checked + span { border-color: var(--gold); box-shadow: inset 0 0 0 1px var(--gold), inset 0 0 30px rgb(242 193 78 / .15); }
+  .type input:checked + span b { color: var(--gold); }
+  .pills { display: flex; flex-wrap: wrap; gap: 8px; }
+  .pill span { display: inline-flex; align-items: center; min-height: 44px; padding: 0 18px; border: 1px solid var(--line); background: var(--night-3); font: 500 15px var(--hud); clip-path: var(--cut); transition: background-color .2s, color .2s; }
+  .pill input:checked + span { background: var(--violet); border-color: var(--violet); color: #fff; }
+  .type input:focus-visible + span, .pill input:focus-visible + span { outline: 3px solid var(--mana); outline-offset: 2px; }
+
+  .row { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+  @media (max-width: 520px) { .row { grid-template-columns: minmax(0, 1fr); } }
+  .field { display: block; }
+  .field input:not([type='range']), .field select, .field textarea {
+    width: 100%; min-height: 50px; padding: 12px 16px; border: 1px solid var(--line); border-radius: 4px;
+    background: #0a0818; color: var(--ink); font: 16px var(--body);
+  }
+  .field input:focus, .field select:focus, .field textarea:focus { border-color: var(--mana); outline: none; box-shadow: 0 0 0 3px rgb(92 225 255 / .2); }
+  .field textarea { resize: vertical; }
+  .field ::placeholder { color: #6f6890; }
+  input[type='range'] { width: 100%; accent-color: var(--gold); height: 44px; }
+  output { color: var(--gold); }
+
+  .summary { position: sticky; top: 24px; padding: clamp(24px, 3vw, 32px); display: grid; gap: 8px; background: linear-gradient(180deg, var(--night-3), #0a0818); border: 1px solid var(--gold); clip-path: var(--cut); box-shadow: inset 0 0 60px rgb(242 193 78 / .08); }
+  .s-label { font: 700 14px var(--hud); color: var(--gold); }
+  .est { font: 700 clamp(26px, 2.8vw, 36px)/1.1 var(--hud); }
+  .s-sub { color: var(--muted); font-size: 14px; }
+  .lines { list-style: none; padding: 16px 0; margin: 8px 0; border-block: 1px solid var(--line); display: grid; gap: 8px; font-size: 15px; }
+  .lines li { display: flex; gap: 10px; }
+  .lines li::before { content: '+'; color: var(--mana); font-weight: 700; }
+  .summary .btn { width: 100%; margin-top: 8px; }
+  .summary .btn:disabled { opacity: .6; cursor: wait; }
+  .status { font-size: 15px; min-height: 1.4em; }
+  .status[data-state='error'] { color: #ff6b81; }
+  .status[data-state='ok'] { color: #5dff9b; font-weight: 600; }
+  .alt { font-size: 14px; color: var(--muted); overflow-wrap: anywhere; }
+  .alt a { color: var(--mana); font-weight: 600; }
+</style>

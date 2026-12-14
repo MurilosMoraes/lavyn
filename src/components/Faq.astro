@@ -1,0 +1,35 @@
+---
+import { faq } from '../data/site';
+---
+<section id="faq" class="band">
+  <div class="wrap grid">
+    <div class="head reveal">
+      <p class="tagline">Pergaminho de dúvidas</p>
+      <h2>Antes de você perguntar.</h2>
+      <p class="lede">Não achou sua dúvida aqui? Mande no formulário acima, que respondo junto com o orçamento.</p>
+    </div>
+    <div class="list">
+      {faq.map((f, i) => (
+        <details class="reveal" open={i === 0}>
+          <summary>{f.q}</summary>
+          <p>{f.a}</p>
+        </details>
+      ))}
+    </div>
+  </div>
+</section>
+
+<style>
+  .grid { display: grid; grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.2fr); gap: clamp(24px, 5vw, 80px); align-items: start; }
+  @media (max-width: 900px) { .grid { grid-template-columns: minmax(0, 1fr); } }
+  .head { position: sticky; top: 32px; }
+  @media (max-width: 900px) { .head { position: static; } }
+  .list { display: grid; gap: 10px; }
+  details { background: linear-gradient(180deg, var(--night-3), var(--night-2)); border: 1px solid var(--line); clip-path: var(--cut); transition: border-color .3s; }
+  details[open] { border-color: rgb(242 193 78 / .5); }
+  summary { list-style: none; cursor: pointer; display: flex; justify-content: space-between; gap: 16px; align-items: center; padding: 20px 22px; font: 700 18px/1.35 var(--hud); min-height: 44px; }
+  summary::-webkit-details-marker { display: none; }
+  summary::after { content: ''; flex: none; width: 12px; height: 12px; border: solid var(--gold); border-width: 0 2px 2px 0; transform: rotate(45deg); transition: transform .3s; margin-top: -6px; }
+  details[open] summary::after { transform: rotate(-135deg); margin-top: 6px; }
+  details p { padding: 0 22px 22px; color: var(--muted); }
+</style>
