@@ -32,7 +32,7 @@ function hatchMaterial(base: string, _dpr: number, side: THREE.Side = THREE.Fron
         if (!gl_FrontFacing) n = -n;
         float lit = dot(n, L) * 0.5 + 0.5;
         // três faixas com borda levemente suave, para não serrilhar
-        float band = 0.62 + 0.2 * smoothstep(0.38, 0.42, lit) + 0.2 * smoothstep(0.68, 0.72, lit);
+        float band = 0.8 + 0.2 * smoothstep(0.4, 0.44, lit);
         vec3 col = mix(ink, base, band);
         gl_FragColor = vec4(col, 1.0);
       }`,
@@ -80,8 +80,8 @@ function inkStroke(pts: THREE.Vector2[], z: number, width: number) {
 /** Modelo de demonstração construído a partir do concept da foice dupla. */
 function buildScythe(group: THREE.Group, dpr: number) {
   const parts: Part[] = [];
-  const thick = outlineMaterial(0.026);
-  const thin = outlineMaterial(0.012);
+  const thick = outlineMaterial(0.04);
+  const thin = outlineMaterial(0.02);
 
   const solid = (geo: THREE.BufferGeometry, final: THREE.Material, line: THREE.Material | null, setup?: (m: THREE.Mesh) => void, extraInk: THREE.Object3D[] = []) => {
     const mesh = new THREE.Mesh(geo, final);
@@ -94,41 +94,64 @@ function buildScythe(group: THREE.Group, dpr: number) {
     return mesh;
   };
 
-  const wood = hatchMaterial('#d9cbb0', dpr);
-  const cord = hatchMaterial('#eadfc6', dpr);
-  const steel = hatchMaterial('#ece5d6', dpr, THREE.DoubleSide);
-  const cloth = hatchMaterial('#a3262b', dpr, THREE.DoubleSide);
+  // Preto e branco, como o nanquim dela no papel
+  const wood = hatchMaterial('#efe9dc', dpr);
+  const cord = hatchMaterial('#f6f1e6', dpr);
+  const steel = hatchMaterial('#f8f5ef', dpr, THREE.DoubleSide);
+  const cloth = hatchMaterial('#f2ede2', dpr, THREE.DoubleSide);
+  const inkTube = (pts: THREE.Vector3[], r: number, seg = 24) =>
+    new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), seg, r, 3, false), inkFill);
 
-  // Cabo levemente torto, facetado como madeira entalhada
+  // Cabo grosso e levemente torto, com rachaduras e veios de madeira em nanquim
+  const SR = 0.088;
   const shaftCurve = new THREE.CatmullRomCurve3([
     new THREE.Vector3(0, 0.2, 0), new THREE.Vector3(0.012, 1.3, 0.004), new THREE.Vector3(-0.01, 2.6, -0.006),
     new THREE.Vector3(0.008, 3.8, 0.004), new THREE.Vector3(0, 4.98, 0),
   ]);
-  solid(new THREE.TubeGeometry(shaftCurve, 60, 0.056, 7, false), wood, thick, undefined, [
-    crackLine([[0.057, 1.6], [0.05, 1.75], [0.058, 1.9], [0.052, 2.05]], 0.012),
-    crackLine([[-0.056, 2.7], [-0.05, 2.85], [-0.057, 3.0]], 0.015),
-    crackLine([[0.055, 0.5], [0.05, 0.62], [0.056, 0.75]], -0.01),
-  ]);
-  solid(new THREE.ConeGeometry(0.056, 0.34, 7), wood, thick, (m) => { m.position.y = 0.04; m.rotation.x = Math.PI; });
-  // Cabeças de encaixe das lâminas
-  solid(new THREE.DodecahedronGeometry(0.1, 0), wood, thick, (m) => { m.position.y = 4.98; m.scale.set(1, 1.5, 0.9); });
-  solid(new THREE.DodecahedronGeometry(0.09, 0), wood, thick, (m) => { m.position.y = 4.24; m.scale.set(1, 1.4, 0.9); });
-
-  // Amarrações: duas espirais cruzadas formando o X do desenho, com aros nas pontas
-  const helix = (y0: number, h: number, dir: number) => {
-    const turns = h / 0.14;
-    const pts = Array.from({ length: 90 }, (_, i) => {
-      const t = i / 89;
-      const a = dir * t * turns * Math.PI * 2;
-      return new THREE.Vector3(Math.cos(a) * 0.066, y0 + t * h, Math.sin(a) * 0.066);
+  const grain: THREE.Object3D[] = [];
+  const rand = (n: number) => Math.sin(n * 12.9898) * 0.5 + 0.5;
+  for (let k = 0; k < 22; k++) {
+    const a0 = rand(k + 1) * Math.PI * 2;
+    const y0 = 0.35 + rand(k + 7) * 3.0;
+    const len = 0.25 + rand(k + 3) * 0.6;
+    const pts = Array.from({ length: 6 }, (_, i) => {
+      const a = a0 + Math.sin(k + i * 2.3) * 0.12;
+      const c = shaftCurve.getPoint(Math.min(1, (y0 + (len * i) / 5 - 0.2) / 4.78));
+      return new THREE.Vector3(c.x + Math.cos(a) * (SR + 0.002), y0 + (len * i) / 5, c.z + Math.sin(a) * (SR + 0.002));
     });
-    return new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 120, 0.012, 4, false);
+    grain.push(inkTube(pts, 0.008, 10));
+  }
+  solid(new THREE.TubeGeometry(shaftCurve, 60, SR, 8, false), wood, thick, undefined, grain);
+  solid(new THREE.ConeGeometry(SR, 0.36, 8), wood, thick, (m) => { m.position.y = 0.03; m.rotation.x = Math.PI; });
+  // Cabeças entalhadas onde as lâminas encaixam
+  solid(new THREE.DodecahedronGeometry(0.14, 0), wood, thick, (m) => { m.position.y = 5.0; m.scale.set(1, 1.5, 0.9); });
+  solid(new THREE.DodecahedronGeometry(0.13, 0), wood, thick, (m) => { m.position.y = 4.26; m.scale.set(1, 1.4, 0.9); });
+
+  // Amarração densa em X: do topo até abaixo da segunda lâmina, e outra perto do pé
+  const helix = (y0: number, h: number, dir: number, phase: number) => {
+    const turns = h / 0.17;
+    const pts = Array.from({ length: 140 }, (_, i) => {
+      const t = i / 139;
+      const a = phase + dir * t * turns * Math.PI * 2;
+      return new THREE.Vector3(Math.cos(a) * (SR + 0.012), y0 + t * h, Math.sin(a) * (SR + 0.012));
+    });
+    return new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 220, 0.014, 4, false);
   };
-  const ring = new THREE.TorusGeometry(0.066, 0.014, 5, 14);
-  for (const [y0, h] of [[4.38, 0.5], [3.62, 0.5], [2.3, 0.28], [0.62, 0.42]] as [number, number][]) {
-    solid(helix(y0, h, 1), cord, thin);
-    solid(helix(y0, h, -1), cord, thin);
+  const ring = new THREE.TorusGeometry(SR + 0.012, 0.016, 5, 16);
+  for (const [y0, h] of [[3.49, 1.42], [1.42, 0.43], [0.78, 0.27]] as [number, number][]) {
+    solid(helix(y0, h, 1, 0), cord, thin);
+    solid(helix(y0, h, -1, Math.PI / 3), cord, thin);
     for (const y of [y0, y0 + h]) solid(ring, cord, thin, (m) => { m.position.y = y; m.rotation.x = Math.PI / 2; });
+  }
+
+  // Cordão solto descendo em espiral entre as amarrações, como no desenho
+  {
+    const pts = Array.from({ length: 80 }, (_, i) => {
+      const t = i / 79;
+      const a = 0.6 + t * Math.PI * 2 * 2.2;
+      return new THREE.Vector3(Math.cos(a) * (SR + 0.01), 3.49 - t * 1.64, Math.sin(a) * (SR + 0.01));
+    });
+    solid(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 160, 0.011, 4, false), cord, thin);
   }
 
   // Lâminas: crescente fino com gancho na raiz, lascas no fio, friso central e rachaduras
@@ -139,8 +162,8 @@ function buildScythe(group: THREE.Group, dpr: number) {
     return new THREE.Vector2(u ** 3 * a.x + 3 * u * u * t * b.x + 3 * u * t * t * c.x + t ** 3 * d.x, u ** 3 * a.y + 3 * u * u * t * b.y + 3 * u * t * t * c.y + t ** 3 * d.y);
   };
   // H: bico da raiz, à direita do cabo, apontando para baixo como no desenho
-  const H = new THREE.Vector2(0.4, -0.1), B1 = new THREE.Vector2(0.32, 0.2), B2 = new THREE.Vector2(-0.62, 0.66), T = new THREE.Vector2(-1.74, -1.22);
-  const CE = new THREE.Vector2(-0.78, -0.08), E = new THREE.Vector2(-0.02, -0.12);
+  const H = new THREE.Vector2(0.6, 0.1), B1 = new THREE.Vector2(0.24, 0.26), B2 = new THREE.Vector2(-0.62, 0.66), T = new THREE.Vector2(-1.78, -1.32);
+  const CE = new THREE.Vector2(-1.0, -0.36), E = new THREE.Vector2(-0.04, -0.15);
   const backAt = (t: number) => cub(H, B1, B2, T, t);
   const edgeAt = (t: number) => q(T, CE, E, 1 - t); // mesmo t = mesmo ponto ao longo da lâmina
   const across = (t: number, k: number) => backAt(t).lerp(edgeAt(t), k);
@@ -155,7 +178,7 @@ function buildScythe(group: THREE.Group, dpr: number) {
       if ([9, 17, 26].includes(i)) p.lerp(backAt(t), 0.28);
       edge.push(p);
     }
-    const s = new THREE.Shape([...back, ...edge, new THREE.Vector2(0.14, -0.06), new THREE.Vector2(0.3, -0.04)]);
+    const s = new THREE.Shape([...back, ...edge, new THREE.Vector2(0.1, 0.0), new THREE.Vector2(0.3, 0.04), new THREE.Vector2(0.48, 0.07)]);
     const g = new THREE.ExtrudeGeometry(s, { depth: 0.022, bevelEnabled: true, bevelThickness: 0.008, bevelSize: 0.01, bevelSegments: 1, curveSegments: 4 });
     g.translate(0, 0, -0.011);
     return g;
@@ -169,13 +192,14 @@ function buildScythe(group: THREE.Group, dpr: number) {
       });
     const outline = [...Array.from({ length: N + 1 }, (_, i) => backAt(i / N)), ...Array.from({ length: N + 1 }, (_, i) => edgeAt(1 - i / N))];
     return [
-      inkStroke(outline, z, 0.032), // contorno grosso, como o traço dela
+      inkStroke(outline, z, 0.055), // contorno grosso, como o traço dela
       inkStroke(line(0.42, 0.08, 0.93), z, 0.018), // friso central
       inkStroke(line(0.8, 0.12, 0.9), z, 0.012), // linha dupla do fio
-      inkStroke(crack(0.22, 0.35, 1), z, 0.012),
-      inkStroke(crack(0.38, 0.28, 2), z, 0.01),
-      inkStroke(crack(0.57, 0.4, 3), z, 0.012),
-      inkStroke(crack(0.74, 0.25, 4), z, 0.01),
+      inkStroke(crack(0.16, 0.3, 1), z, 0.016),
+      inkStroke(crack(0.3, 0.45, 2), z, 0.014),
+      inkStroke(crack(0.46, 0.33, 3), z, 0.016),
+      inkStroke(crack(0.6, 0.5, 5), z, 0.014),
+      inkStroke(crack(0.76, 0.3, 4), z, 0.012),
       // sombra em traços curtos ao longo do dorso, como ela hachura no papel
       ...Array.from({ length: 11 }, (_, i) => {
         const t = 0.1 + i * 0.045;
@@ -186,33 +210,60 @@ function buildScythe(group: THREE.Group, dpr: number) {
   solid(bladeGeo(), steel, thick, (m) => (m.position.y = 4.92), [...bladeInk(0.024), ...bladeInk(-0.024)]);
   solid(bladeGeo(), steel, thick, (m) => { m.position.y = 4.2; m.scale.setScalar(1.07); }, [...bladeInk(0.024), ...bladeInk(-0.024)]);
 
-  // Fitas rasgadas: tiras finas que afinam até virar farrapo
-  const strip = (len: number, w: number, phase: number) => {
-    const seg = 18;
-    const g = new THREE.PlaneGeometry(w, len, 1, seg);
-    const p = g.attributes.position;
-    for (let i = 0; i < p.count; i++) {
-      const y = p.getY(i);
-      const t = (len / 2 - y) / len;
-      const side = Math.sign(p.getX(i));
-      const torn = t > 0.82 ? (Math.sin(i * 7.3) * 0.5 + 0.5) * (t - 0.82) * 3 : 0;
-      p.setX(i, side * (w / 2) * (1 - t * 0.55 - torn) + Math.sin(t * 6 + phase) * 0.12 * t);
-      p.setZ(i, Math.cos(t * 5 + phase) * 0.06 * t + Math.sin(phase) * 0.02);
+  // Fitas rasgadas: tiras finas e duras, com farpas de tecido arrebentado apontando para cima
+  const tatter = (pts: THREE.Vector3[], w0: number, seed: number, barbs: [number, number, number][]) => {
+    const curve = new THREE.CatmullRomCurve3(pts);
+    const M = 40;
+    const L: THREE.Vector3[] = [], R: THREE.Vector3[] = [];
+    const frame = (t: number) => {
+      const tan = curve.getTangent(t);
+      return new THREE.Vector3(-tan.y, tan.x, 0).normalize();
+    };
+    for (let i = 0; i <= M; i++) {
+      const t = i / M;
+      const p = curve.getPoint(t);
+      const side = frame(t);
+      // largura irregular, como pano rasgado, afinando até a ponta
+      let w = w0 * (0.75 + 0.25 * Math.sin(seed * 3 + i * 1.9)) * (1 - t * 0.5);
+      if (t > 0.8) w *= Math.max(0.03, (1 - t) / 0.2);
+      L.push(p.clone().addScaledVector(side, w / 2));
+      R.push(p.clone().addScaledVector(side, -w / 2));
     }
-    g.translate(0, -len / 2, 0);
+    const pos: number[] = [];
+    const idx: number[] = [];
+    for (let i = 0; i <= M; i++) pos.push(L[i].x, L[i].y, L[i].z, R[i].x, R[i].y, R[i].z);
+    for (let i = 0; i < M; i++) { const k = i * 2; idx.push(k, k + 1, k + 2, k + 1, k + 3, k + 2); }
+    // farpas: triângulos finos saindo da borda e subindo, cada um com contorno de nanquim
+    const ink: THREE.Object3D[] = [inkTube(L, 0.011, 60), inkTube(R, 0.011, 60)];
+    for (const [t, dir, len] of barbs) {
+      const p = curve.getPoint(t);
+      const side = frame(t).multiplyScalar(dir);
+      const base1 = p.clone().addScaledVector(side, w0 * 0.35).add(new THREE.Vector3(0, 0.035, 0));
+      const base2 = p.clone().addScaledVector(side, w0 * 0.35).add(new THREE.Vector3(0, -0.035, 0));
+      const tip = p.clone().addScaledVector(side, w0 * 0.35 + len * 0.75).add(new THREE.Vector3(0, len * 0.65, 0));
+      const k = pos.length / 3;
+      pos.push(base1.x, base1.y, base1.z, base2.x, base2.y, base2.z, tip.x, tip.y, tip.z);
+      idx.push(k, k + 1, k + 2);
+      ink.push(inkTube([base2, tip.clone().lerp(base2, 0.5).add(new THREE.Vector3(0.01 * dir, 0, 0)), tip], 0.009, 6));
+      ink.push(inkTube([base1, tip], 0.008, 4));
+    }
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+    g.setIndex(idx);
     g.computeVertexNormals();
-    return g;
+    solid(g, cloth, null, undefined, ink);
   };
-  const ribbons: [number, number, number, number, number][] = [
-    [1.55, 0.07, 0, -0.06, 0.05], [1.95, 0.05, 2.1, 0.07, -0.03], [1.2, 0.045, 4.2, 0.02, 0.07], [0.7, 0.05, 1.3, 0.05, -0.06],
-  ];
-  for (const [len, w, ph, x, z] of ribbons) {
-    const g = strip(len, w, ph);
-    solid(g, cloth, null, (m) => m.position.set(x, 3.68, z), [new THREE.LineSegments(new THREE.EdgesGeometry(g, 1), inkLine)]);
-  }
-  // Fita curta perto do pé, como no desenho
-  const short = strip(0.5, 0.04, 3);
-  solid(short, cloth, null, (m) => m.position.set(0.05, 0.68, 0.05), [new THREE.LineSegments(new THREE.EdgesGeometry(short, 1), inkLine)]);
+  const V = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
+  // Esquerda: sai sob a segunda lâmina, abre para fora e termina em ponta
+  tatter([V(-0.09, 3.5, 0.04), V(-0.17, 3.2, 0.05), V(-0.27, 2.96, 0.06), V(-0.21, 2.48, 0.04), V(-0.24, 2.0, 0.05)], 0.08, 1,
+    [[0.3, 1, 0.12], [0.55, 1, 0.09], [0.78, -1, 0.1]]);
+  // Direita: mais longa, vai se afastando do cabo até a amarração de baixo
+  tatter([V(0.09, 3.5, -0.03), V(0.16, 3.0, -0.04), V(0.22, 2.55, -0.03), V(0.32, 2.05, -0.05), V(0.4, 1.7, -0.04), V(0.42, 1.48, -0.03)], 0.085, 2,
+    [[0.22, -1, 0.1], [0.45, -1, 0.13], [0.7, -1, 0.1], [0.62, 1, 0.08]]);
+  // Fio mais fino junto do cabo, à esquerda
+  tatter([V(-0.08, 3.46, -0.05), V(-0.1, 3.15, -0.06), V(-0.12, 2.85, -0.05)], 0.04, 3, [[0.6, 1, 0.07]]);
+  // Fita curta pendurada na amarração de baixo
+  tatter([V(0.09, 0.8, 0.04), V(0.15, 0.55, 0.05), V(0.12, 0.3, 0.04), V(0.17, 0.12, 0.03)], 0.05, 5, [[0.5, -1, 0.07]]);
 
   let tris = 0;
   for (const p of parts) {
@@ -301,7 +352,7 @@ export function mountViewer(root: HTMLElement, onMode: (m: Mode, tris: number) =
     const { clientWidth: w, clientHeight: h } = root;
     renderer.setSize(w, h, false);
     camera.aspect = w / h;
-    const dist = 12 / Math.min(1, camera.aspect * 1.25);
+    const dist = 11 / Math.min(1, camera.aspect * 1.25);
     camera.position.set(0, 3.2, dist);
     camera.lookAt(target);
     camera.updateProjectionMatrix();
