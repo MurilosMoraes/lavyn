@@ -3,6 +3,13 @@
 {
   "name": "lavyn",
   "compatibility_date": "2026-12-01",
+  // Mantém o endereço lavyn.gstudiosbr.workers.dev como reserva
+  "workers_dev": true,
+  // Domínio próprio: só funciona depois que lavyn.com.br estiver ativo na Cloudflare.
+  "routes": [
+    { "pattern": "lavyn.com.br", "custom_domain": true },
+    { "pattern": "www.lavyn.com.br", "custom_domain": true }
+  ],
   "assets": {
     "directory": "./dist",
     "not_found_handling": "404-page"
