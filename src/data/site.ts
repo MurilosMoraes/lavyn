@@ -6,7 +6,7 @@ export const site = {
   title: 'Lavyn · Game art de fantasia: assets 2D e 3D prontos no Blender',
   description:
     'Assets para jogos desenhados à mão e modelados no Blender: props, personagens e cenários prontos para Unity, Unreal e Godot. Concept, modelo, textura e entrega em .blend, .fbx e .glb.',
-  url: 'https://murilosmoraes.github.io/lavyn/',
+  url: 'https://lavyn.gstudiosbr.workers.dev/',
   // Preencha quando tiver um e-mail real; vazio, o site esconde os links de e-mail.
   email: '',
   // Número no formato internacional, só dígitos (55 + DDD + número).

@@ -1,4 +1,4 @@
 User-agent: *
 Allow: /
 
-Sitemap: https://lavinia.art/sitemap-index.xml
+Sitemap: https://lavyn.gstudiosbr.workers.dev/sitemap-index.xml

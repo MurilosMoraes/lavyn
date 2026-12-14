@@ -1,0 +1,7 @@
+# Cache longo para arquivos com hash (Astro gera nomes únicos a cada build)
+/_astro/*
+  Cache-Control: public, max-age=31536000, immutable
+
+/*
+  X-Content-Type-Options: nosniff
+  Referrer-Policy: strict-origin-when-cross-origin

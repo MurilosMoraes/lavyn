@@ -9,7 +9,8 @@
     "dev": "astro dev",
     "build": "astro build",
     "preview": "astro preview",
-    "astro": "astro"
+    "astro": "astro",
+    "deploy": "astro build && wrangler deploy"
   },
   "dependencies": {
     "@astrojs/sitemap": "^3.7.8",
@@ -18,5 +19,8 @@
     "@fontsource/grenze-gotisch": "^5.3.1",
     "astro": "^7.5.1",
     "three": "^0.187.0"
+  },
+  "devDependencies": {
+    "wrangler": "^4.173.1"
   }
 }

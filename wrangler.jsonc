@@ -1,0 +1,10 @@
+// Hospedagem do site na Cloudflare (Workers com arquivos estáticos).
+// Publicar: npm run build && npx wrangler deploy
+{
+  "name": "lavyn",
+  "compatibility_date": "2026-12-01",
+  "assets": {
+    "directory": "./dist",
+    "not_found_handling": "404-page"
+  }
+}
