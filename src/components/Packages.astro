@@ -1,26 +1,30 @@
 ---
-import { packages } from '../data/site';
-const brl = (n: number) => n.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL', maximumFractionDigits: 0 });
+import { content, type Lang } from '../i18n/content';
+interface Props { lang?: Lang }
+const c = content[Astro.props.lang ?? 'pt'];
+const u = c.ui.packages;
+const { packages } = c;
+const money = (n: number) => n.toLocaleString(c.numLocale, { style: 'currency', currency: c.currency, maximumFractionDigits: 0 });
 const tilt = [-2, 1.2, -0.8];
 ---
 <section id="pacotes" class="band dark board">
   <div class="wrap">
     <div class="head reveal">
-      <p class="label">Quadro de contratos</p>
-      <h2>Escolha seu contrato. Preço fechado antes de começar.</h2>
-      <p class="lede">Os valores são o ponto de partida. O orçamento final sai em até 1 dia útil, com prazo e entregáveis por escrito.</p>
+      <p class="label">{u.label}</p>
+      <h2>{u.h2}</h2>
+      <p class="lede">{u.lede}</p>
     </div>
     <ul class="notices">
       {packages.map((p, i) => (
         <li class:list={['notice reveal', { featured: p.featured }]} style={`--rot:${tilt[i]}deg;transition-delay:${i * 110}ms`}>
           <span class="nail" aria-hidden="true"></span>
-          <p class="kind">Contrato</p>
+          <p class="kind">{u.kind}</p>
           <h3>{p.name}</h3>
           <p class="txt">{p.text}</p>
           <ul>{p.items.map((it) => <li>{it}</li>)}</ul>
-          <p class="reward"><span>Recompensa a partir de</span>{brl(p.from)}</p>
-          {p.featured && <span class="stamp" aria-label="Mais pedido">Mais pedido</span>}
-          <a class:list={['btn', p.featured ? 'btn-blood' : 'btn-ink']} href="#orcamento" data-pick={p.pick}>Aceitar contrato</a>
+          <p class="reward"><span>{u.from}</span>{money(p.from)}</p>
+          {p.featured && <span class="stamp">{u.featured}</span>}
+          <a class:list={['btn', p.featured ? 'btn-blood' : 'btn-ink']} href="#orcamento" data-pick={p.pick}>{u.accept}</a>
         </li>
       ))}
     </ul>

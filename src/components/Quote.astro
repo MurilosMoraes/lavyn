@@ -1,18 +1,25 @@
 ---
-import { pricing, engines, site } from '../data/site';
+import { site } from '../data/site';
+import { content, type Lang } from '../i18n/content';
+interface Props { lang?: Lang }
+const c = content[Astro.props.lang ?? 'pt'];
+const u = c.ui.quote;
+const { pricing, engines } = c;
+// Tudo que o script do navegador precisa, já no idioma certo
+const cfg = { pricing, ui: u, currency: c.currency, locale: c.numLocale, step: c.priceStep, whatsapp: site.whatsapp, name: site.name };
 ---
 <section id="orcamento" class="band paper quote tear-t tear-b">
   <div class="wrap">
     <div class="head reveal">
-      <p class="label">O contrato</p>
-      <h2>Escreva sua encomenda. A estimativa sai na hora.</h2>
-      <p class="lede">Escolha o tipo de asset e o estilo. A faixa de preço muda enquanto você mexe, e o pedido chega para mim do jeito que você montou.</p>
+      <p class="label">{u.label}</p>
+      <h2>{u.h2}</h2>
+      <p class="lede">{u.lede}</p>
     </div>
 
-    <form id="quote" class="q" novalidate>
+    <form id="quote" class="q" novalidate data-cfg={JSON.stringify(cfg)}>
       <div class="fields">
         <fieldset>
-          <legend>O que você precisa?</legend>
+          <legend>{u.need}</legend>
           <div class="types">
             {pricing.types.map((t, i) => (
               <label class="type">
@@ -24,7 +31,7 @@ import { pricing, engines, site } from '../data/site';
         </fieldset>
 
         <fieldset>
-          <legend>Estilo</legend>
+          <legend>{u.style}</legend>
           <div class="pills">
             {pricing.styles.map((s, i) => (
               <label class="pill"><input type="radio" name="style" value={s.id} checked={i === 1} /><span>{s.label}</span></label>
@@ -34,55 +41,60 @@ import { pricing, engines, site } from '../data/site';
 
         <div class="row">
           <label class="field">
-            <span>Quantidade de assets: <output id="qty-out" for="qty">1</output></span>
+            <span>{u.qty} <output id="qty-out" for="qty">1</output></span>
             <input id="qty" name="qty" type="range" min="1" max="20" value="1" />
           </label>
           <label class="field">
-            <span>Engine</span>
+            <span>{u.engine}</span>
             <select name="engine">{engines.map((e) => <option>{e}</option>)}</select>
           </label>
         </div>
 
         <fieldset>
-          <legend>Extras</legend>
+          <legend>{u.extras}</legend>
           <div class="pills">
             {pricing.extras.map((x) => (
               <label class="pill"><input type="checkbox" name="extras" value={x.id} /><span>{x.label}</span></label>
             ))}
-            <label class="pill"><input type="checkbox" name="rush" value="1" /><span>Preciso com urgência</span></label>
+            <label class="pill"><input type="checkbox" name="rush" value="1" /><span>{u.rush}</span></label>
           </div>
         </fieldset>
 
         <div class="row">
-          <label class="field"><span>Seu nome</span><input name="name" autocomplete="name" required /></label>
-          <label class="field"><span>E-mail</span><input name="email" type="email" autocomplete="email" required /></label>
+          <label class="field"><span>{u.name}</span><input name="name" autocomplete="name" required /></label>
+          <label class="field"><span>{u.email}</span><input name="email" type="email" autocomplete="email" required /></label>
         </div>
-        <label class="field"><span>Conte sobre o jogo e o asset</span><textarea name="details" rows="4" placeholder="Ex.: jogo de fazenda para mobile, câmera isométrica. Preciso de 6 props de cozinha no estilo do meu personagem."></textarea></label>
-        <label class="field"><span>Link de referências <small>(opcional)</small></span><input name="refs" type="url" placeholder="Pinterest, Drive, print do jogo" /></label>
+        <label class="field"><span>{u.details}</span><textarea name="details" rows="4" placeholder={u.detailsPh}></textarea></label>
+        <label class="field"><span>{u.refs} <small>{u.optional}</small></span><input name="refs" type="url" placeholder={u.refsPh} /></label>
       </div>
 
       <aside class="summary" aria-live="polite">
         <span class="wax" aria-hidden="true">L</span>
-        <p class="s-label">Recompensa estimada</p>
-        <p class="est" id="est">R$ 0</p>
-        <p class="s-sub" id="est-sub">faixa de referência</p>
+        <p class="s-label">{u.estLabel}</p>
+        <p class="est" id="est">—</p>
+        <p class="s-sub" id="est-sub">{u.range}</p>
         <ul class="lines" id="lines"></ul>
-        <button class="btn btn-blood" type="submit" id="send">Selar o contrato</button>
+        <button class="btn btn-blood" type="submit" id="send">{u.submit}</button>
         <p class="status" id="status" role="status"></p>
-        <p class="alt">Prefere conversar? <a id="wa" href={`https://wa.me/${site.whatsapp}`} target="_blank" rel="noopener">Chamar no WhatsApp</a>{site.email && <> ou escreva para <a href={`mailto:${site.email}`}>{site.email}</a></>}</p>
+        <p class="alt">{u.prefer} <a id="wa" href={`https://wa.me/${site.whatsapp}`} target="_blank" rel="noopener">{u.wa}</a>{site.email && <> {u.orEmail} <a href={`mailto:${site.email}`}>{site.email}</a></>}</p>
       </aside>
     </form>
   </div>
 </section>
 
 <script>
-  import { pricing, site } from '../data/site';
   import { sendBriefing } from '../scripts/briefing';
+  import type { Content } from '../i18n/content';
 
   const form = document.getElementById('quote') as HTMLFormElement;
+  const cfg = JSON.parse(form.dataset.cfg!) as {
+    pricing: Content['pricing']; ui: Content['ui']['quote']; currency: string; locale: string; step: number; whatsapp: string; name: string;
+  };
+  const { pricing, ui } = cfg;
+  const fill = (t: string, v: Record<string, string>) => t.replace(/\{(\w+)\}/g, (_, k) => v[k] ?? '');
   const $ = (id: string) => document.getElementById(id)!;
-  const brl = (n: number) => n.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL', maximumFractionDigits: 0 });
-  const round = (n: number) => Math.round(n / 50) * 50;
+  const brl = (n: number) => n.toLocaleString(cfg.locale, { style: 'currency', currency: cfg.currency, maximumFractionDigits: 0 });
+  const round = (n: number) => Math.round(n / cfg.step) * cfg.step;
 
   const read = () => {
     const f = new FormData(form);
@@ -107,31 +119,31 @@ import { pricing, engines, site } from '../data/site';
 
   const message = (q: ReturnType<typeof read>) =>
     [
-      `Olá, ${site.name}! Quero um orçamento.`,
+      fill(ui.msgHello, { name: cfg.name }),
       `${q.qty}x ${q.type.label} · ${q.style.label} · ${q.engine}`,
-      q.extras.length ? `Extras: ${q.extras.map((x) => x.label).join(', ')}` : '',
-      q.rush ? 'Com urgência' : '',
-      `Estimativa do site: ${brl(q.low)} a ${brl(q.high)}`,
-      q.details && `Sobre o projeto: ${q.details}`,
-      q.refs && `Referências: ${q.refs}`,
-      q.name && `Nome: ${q.name}${q.email ? ` (${q.email})` : ''}`,
+      q.extras.length ? `${ui.extras}: ${q.extras.map((x) => x.label).join(', ')}` : '',
+      q.rush ? ui.msgRush : '',
+      fill(ui.msgEstimate, { low: brl(q.low), high: brl(q.high) }),
+      q.details && `${ui.msgAbout} ${q.details}`,
+      q.refs && `${ui.msgRefs} ${q.refs}`,
+      q.name && `${ui.msgName} ${q.name}${q.email ? ` (${q.email})` : ''}`,
     ].filter(Boolean).join('\n');
 
   const render = () => {
     const q = read();
     $('qty-out').textContent = String(q.qty);
     $('est').textContent = `${brl(q.low)} – ${brl(q.high)}`;
-    $('est-sub').textContent = q.qty > 1 ? `cerca de ${brl(round((q.low + q.high) / 2 / q.qty))} por asset` : 'faixa de referência';
+    $('est-sub').textContent = q.qty > 1 ? fill(ui.perAsset, { v: brl(round((q.low + q.high) / 2 / q.qty)) }) : ui.range;
     const lines: string[] = [
       `${q.qty}× ${q.type.label}`,
       q.style.label,
       ...q.extras.map((x) => x.label),
-      q.disc ? `Desconto de volume: ${q.disc * 100}%` : '',
-      q.rush ? `Urgência: +${pricing.rush * 100}%` : '',
+      q.disc ? `${ui.volume}: ${q.disc * 100}%` : '',
+      q.rush ? `${ui.rushLine}: +${pricing.rush * 100}%` : '',
     ].filter(Boolean);
     const ul = $('lines');
     ul.replaceChildren(...lines.map((t) => Object.assign(document.createElement('li'), { textContent: t })));
-    ($('wa') as HTMLAnchorElement).href = `https://wa.me/${site.whatsapp}?text=${encodeURIComponent(message(q))}`;
+    ($('wa') as HTMLAnchorElement).href = `https://wa.me/${cfg.whatsapp}?text=${encodeURIComponent(message(q))}`;
   };
 
   form.addEventListener('input', render);
@@ -151,14 +163,14 @@ import { pricing, engines, site } from '../data/site';
     const q = read();
     const status = $('status');
     if (!q.name || !/^\S+@\S+\.\S+$/.test(q.email)) {
-      status.textContent = 'Preencha seu nome e um e-mail válido para eu responder.';
+      status.textContent = ui.errInvalid;
       status.dataset.state = 'error';
       return;
     }
     const btn = $('send') as HTMLButtonElement;
     btn.disabled = true;
     status.dataset.state = '';
-    status.textContent = 'Enviando…';
+    status.textContent = ui.sending;
     const result = await sendBriefing({
       name: q.name, email: q.email, asset_type: q.type.id, style: q.style.id, quantity: q.qty,
       engine: q.engine, extras: [...q.extras.map((x) => x.id), ...(q.rush ? ['rush'] : [])],
@@ -167,12 +179,12 @@ import { pricing, engines, site } from '../data/site';
     btn.disabled = false;
     if (result === 'saved') {
       status.dataset.state = 'ok';
-      status.textContent = `Recebi seu briefing, ${q.name.split(' ')[0]}! Respondo em até 1 dia útil no ${q.email}.`;
+      status.textContent = fill(ui.saved, { first: q.name.split(' ')[0], email: q.email });
       form.reset();
       render();
     } else {
       status.dataset.state = 'ok';
-      status.textContent = 'Abrindo o WhatsApp com o seu briefing preenchido. Se não abrir, use o link abaixo.';
+      status.textContent = ui.fallback;
       window.open(($('wa') as HTMLAnchorElement).href, '_blank', 'noopener');
     }
   });

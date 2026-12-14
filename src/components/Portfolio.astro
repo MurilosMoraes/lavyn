@@ -1,14 +1,18 @@
 ---
 import { Image } from 'astro:assets';
 import type { ImageMetadata } from 'astro';
-import { portfolio, rarities, formats, engines } from '../data/site';
+import { content, type Lang } from '../i18n/content';
+interface Props { lang?: Lang }
+const c = content[Astro.props.lang ?? 'pt'];
+const u = c.ui.portfolio;
+const { portfolio, rarities, formats, engines } = c;
 
 const files = import.meta.glob<{ default: ImageMetadata }>('../assets/portfolio/*.{jpg,jpeg,png,webp}', { eager: true });
 const img = (name: string) => files[`../assets/portfolio/${name}`]?.default;
-const ticker = [...engines.filter((e) => e !== 'Outra'), ...formats];
+const ticker = [...engines.slice(0, -1), ...formats];
 const tilt = [-1.6, 1.2, -0.7, 1.8, -1.1];
 ---
-<div class="ticker dark" aria-label="Formatos e engines atendidos">
+<div class="ticker dark" aria-label={u.ticker}>
   <div class="track">
     {[0, 1].map((n) => (
       <ul aria-hidden={n === 1 ? 'true' : undefined}>
@@ -21,9 +25,9 @@ const tilt = [-1.6, 1.2, -0.7, 1.8, -1.1];
 <section id="portfolio" class="band dark">
   <div class="wrap">
     <div class="head reveal">
-      <p class="label">Inventário</p>
-      <h2>Cada peça nasce de um traço de nanquim.</h2>
-      <p class="lede">Armas, relíquias e cenários desenhados à mão, com linha firme, rachaduras, amarrações e detalhe que aguenta zoom. Concepts feitos para virar 3D: silhueta forte e materiais claros.</p>
+      <p class="label">{u.label}</p>
+      <h2>{u.h2}</h2>
+      <p class="lede">{u.lede}</p>
     </div>
 
     <ul class="table">
@@ -33,11 +37,11 @@ const tilt = [-1.6, 1.2, -0.7, 1.8, -1.1];
         return src && (
           <li class:list={['sheet reveal', { wide: p.wide, tall: !p.wide }]} style={`--rot:${tilt[i % tilt.length]}deg;--seal:${r.color};transition-delay:${i * 90}ms`}>
             <span class="tape" aria-hidden="true"></span>
-            <button type="button" class="open" data-full={src.src} data-title={p.title} aria-label={`Ampliar ${p.title}`}>
+            <button type="button" class="open" data-full={src.src} data-title={p.title} aria-label={`${u.zoom} ${p.title}`}>
               <Image src={src} alt={`${p.title}: ${p.note}`} widths={[400, 700, 1100]} sizes={p.wide ? '(max-width: 760px) 92vw, 50vw' : '(max-width: 760px) 46vw, 25vw'} />
             </button>
             <div class="meta">
-              <span class="seal" title={`Raridade: ${r.label}`}>{r.label}</span>
+              <span class="seal" title={`${u.rarity}: ${r.label}`}>{r.label}</span>
               <h3>{p.title}</h3>
               <p class="kind">{p.kind}</p>
               <p class="note">{p.note}</p>
@@ -47,15 +51,15 @@ const tilt = [-1.6, 1.2, -0.7, 1.8, -1.1];
       })}
       <li class="sheet empty reveal" style="--rot:1.4deg">
         <a href="#orcamento">
-          <strong>Este espaço é do seu jogo.</strong>
-          <span>A próxima relíquia do inventário pode ser a sua. Encomende →</span>
+          <strong>{u.emptyTitle}</strong>
+          <span>{u.emptyText}</span>
         </a>
       </li>
     </ul>
   </div>
 
-  <dialog id="lightbox" aria-label="Arte ampliada">
-    <form method="dialog"><button class="close" aria-label="Fechar">✕</button></form>
+  <dialog id="lightbox" aria-label={u.lightbox}>
+    <form method="dialog"><button class="close" aria-label={u.close}>✕</button></form>
     <img alt="" />
     <p class="lb-title"></p>
   </dialog>

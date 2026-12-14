@@ -2,64 +2,60 @@
 import { Image } from 'astro:assets';
 import { site } from '../data/site';
 import concept from '../assets/foice-ink.png';
-const home = import.meta.env.BASE_URL;
-const modes = [
-  { id: 'sketch', label: 'Esboço' },
-  { id: 'wire', label: 'Malha' },
-  { id: 'clay', label: 'Clay' },
-  { id: 'final', label: 'Final' },
-];
+import { content, type Lang } from '../i18n/content';
+interface Props { lang?: Lang }
+const c = content[Astro.props.lang ?? 'pt'];
+const u = c.ui.hero;
+const n = c.ui.nav;
+const home = c.path;
+const modes = ['sketch', 'wire', 'clay', 'final'].map((id, i) => ({ id, label: u.modes[i] }));
 ---
 <header class="hero paper tear-b">
-  <nav class="wrap nav" aria-label="Principal">
-    <a class="logo" href={home} aria-label={`${site.name}, início`}>{site.name}</a>
+  <nav class="wrap nav" aria-label={n.label}>
+    <a class="logo" href={home} aria-label={`${site.name}, ${n.home}`}>{site.name}</a>
     <div class="links">
-      <a href="#portfolio">Inventário</a>
-      <a href="#processo">O ofício</a>
-      <a href="#pacotes">Contratos</a>
-      <a href="#faq">Dúvidas</a>
+      <a href="#portfolio">{n.portfolio}</a>
+      <a href="#processo">{n.process}</a>
+      <a href="#pacotes">{n.packages}</a>
+      <a href="#faq">{n.faq}</a>
     </div>
-    <a class="btn btn-ink nav-cta" href="#orcamento">Encomendar</a>
+    <a class="lang" href={c.ui.switchLang.href} hreflang={c.lang === 'pt' ? 'en' : 'pt-BR'} title={c.ui.switchLang.name}>{c.ui.switchLang.label}</a>
+    <a class="btn btn-ink nav-cta" href="#orcamento">{n.cta}</a>
   </nav>
 
   <div class="wrap grid">
     <div class="copy">
-      <p class="label">Game art à mão · Blender</p>
-      <h1>Armas, relíquias e mundos sombrios para o seu jogo.</h1>
-      <p class="sub">
-        Eu desenho cada peça em nanquim, modelo no Blender e entrego pronta para Unity, Unreal ou Godot.
-        Do primeiro traço ao arquivo na engine, você aprova cada etapa.
-      </p>
+      <p class="label">{u.label}</p>
+      <h1>{u.h1}</h1>
+      <p class="sub">{u.sub}</p>
       <div class="ctas">
-        <a class="btn btn-blood" href="#orcamento">Encomendar um asset</a>
-        <a class="btn btn-line" href="#portfolio">Ver o inventário</a>
+        <a class="btn btn-blood" href="#orcamento">{u.cta1}</a>
+        <a class="btn btn-line" href="#portfolio">{u.cta2}</a>
       </div>
       <ul class="facts">
-        <li><strong>.blend · .fbx · .glb</strong>em toda entrega</li>
-        <li><strong>2 rodadas</strong>de ajuste por etapa</li>
-        <li><strong>Uso comercial</strong>incluso na licença</li>
+        {u.facts.map(([a, b]) => <li><strong>{a}</strong>{b}</li>)}
       </ul>
     </div>
 
     <figure class="stage" id="stage">
       <div class="canvas-box" id="viewer" data-mode="sketch">
-        <Image class="concept" src={concept} alt="Concept da foice dupla desenhado à mão pela Lavyn" widths={[320, 420]} sizes="(max-width: 900px) 60vw, 26vw" loading="eager" fetchpriority="high" />
-        <canvas aria-label="Modelo 3D de demonstração da foice dupla. Arraste para girar." role="img"></canvas>
-        <p class="note n-sketch" aria-hidden="true">o desenho vem primeiro</p>
-        <p class="note n-wire" aria-hidden="true">topologia limpa, <span class="tris">—</span> tris</p>
-        <p class="note n-clay" aria-hidden="true">volume e silhueta</p>
-        <p class="note n-final" aria-hidden="true">pronto para o jogo</p>
-        <span class="drag" aria-hidden="true">arraste para girar</span>
+        <Image class="concept" src={concept} alt={u.conceptAlt} widths={[320, 420]} sizes="(max-width: 900px) 60vw, 26vw" loading="eager" fetchpriority="high" />
+        <canvas aria-label={u.canvas} role="img"></canvas>
+        <p class="note n-sketch" aria-hidden="true">{u.notes.sketch}</p>
+        <p class="note n-wire" aria-hidden="true">{u.notes.wire} <span class="tris">—</span> {u.notes.tris}</p>
+        <p class="note n-clay" aria-hidden="true">{u.notes.clay}</p>
+        <p class="note n-final" aria-hidden="true">{u.notes.final}</p>
+        <span class="drag" aria-hidden="true">{u.drag}</span>
       </div>
       <figcaption>
-        <div class="modes" role="group" aria-label="Etapas do asset">
+        <div class="modes" role="group" aria-label={u.modesLabel}>
           {modes.map((m, i) => (
             <button type="button" data-mode={m.id} aria-pressed={m.id === 'sketch' ? 'true' : 'false'}>
               <kbd>{i + 1}</kbd>{m.label}
             </button>
           ))}
         </div>
-        <p class="caption">Foice dupla: concept desenhado à mão. O 3D é uma demonstração do processo.</p>
+        <p class="caption">{u.caption}</p>
       </figcaption>
     </figure>
   </div>
@@ -92,7 +88,7 @@ const modes = [
     try {
       const { mountViewer } = await import('../scripts/viewer');
       viewer = mountViewer(box, (_m, tris) => {
-        box.querySelectorAll('.tris').forEach((t) => (t.textContent = tris.toLocaleString('pt-BR')));
+        box.querySelectorAll('.tris').forEach((t) => (t.textContent = tris.toLocaleString(document.documentElement.lang)));
       });
       box.classList.add('ready');
       // ?modo=final abre direto numa etapa (bom para mandar link ou conferir)
@@ -122,7 +118,9 @@ const modes = [
   .links a { text-decoration: none; padding-block: 10px; color: var(--ink-2); background: linear-gradient(var(--blood), var(--blood)) 0 88% / 0 2px no-repeat; transition: background-size .3s, color .2s; }
   .links a:hover { color: var(--ink); background-size: 100% 2px; }
   .nav-cta { min-height: 46px; padding-inline: 22px; font-size: 17px; }
-  @media (max-width: 860px) { .links { display: none; } .nav-cta { margin-left: auto; } }
+  .lang { font: 700 17px var(--sc); text-decoration: none; color: var(--ink-3); padding: 10px 6px; border-bottom: 2px solid transparent; }
+  .lang:hover { color: var(--blood); border-color: var(--blood); }
+  @media (max-width: 860px) { .links { display: none; } .lang { margin-left: auto; } }
 
   .grid { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); gap: clamp(24px, 4vw, 64px); align-items: center; padding-top: clamp(20px, 4vw, 48px); }
   @media (max-width: 900px) { .grid { grid-template-columns: minmax(0, 1fr); } }

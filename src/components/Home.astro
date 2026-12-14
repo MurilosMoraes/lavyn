@@ -1,0 +1,25 @@
+---
+// A página inteira, montada num idioma. Usada por / (pt) e /en/ (en).
+import Base from '../layouts/Base.astro';
+import Hero from './Hero.astro';
+import Portfolio from './Portfolio.astro';
+import Process from './Process.astro';
+import Packages from './Packages.astro';
+import Quote from './Quote.astro';
+import Faq from './Faq.astro';
+import Footer from './Footer.astro';
+import type { Lang } from '../i18n/content';
+interface Props { lang: Lang }
+const { lang } = Astro.props;
+---
+<Base lang={lang}>
+  <Hero lang={lang} />
+  <main>
+    <Portfolio lang={lang} />
+    <Process lang={lang} />
+    <Packages lang={lang} />
+    <Quote lang={lang} />
+    <Faq lang={lang} />
+  </main>
+  <Footer lang={lang} />
+</Base>

@@ -2,28 +2,32 @@
 import { Image } from 'astro:assets';
 import { site } from '../data/site';
 import crow from '../assets/corvo.jpg';
+import { content, type Lang } from '../i18n/content';
+interface Props { lang?: Lang }
+const c = content[Astro.props.lang ?? 'pt'];
+const u = c.ui.footer;
 const year = new Date().getFullYear();
 ---
 <footer class="paper tear-t">
   <div class="wrap cta">
     <div class="art" aria-hidden="true"><Image src={crow} alt="" widths={[300, 500]} sizes="(max-width: 760px) 40vw, 220px" /></div>
     <div class="copyblock">
-      <p class="label">Fim do pergaminho</p>
-      <h2>Seu jogo merece relíquias desenhadas à mão.</h2>
+      <p class="label">{u.label}</p>
+      <h2>{u.h2}</h2>
       <div class="ctas">
-        <a class="btn btn-blood" href="#orcamento">Encomendar agora</a>
-        <a class="btn btn-line" href={`https://wa.me/${site.whatsapp}`} target="_blank" rel="noopener">Chamar no WhatsApp</a>
+        <a class="btn btn-blood" href="#orcamento">{u.cta1}</a>
+        <a class="btn btn-line" href={`https://wa.me/${site.whatsapp}`} target="_blank" rel="noopener">{u.cta2}</a>
       </div>
     </div>
   </div>
   <div class="wrap bottom">
-    <a class="logo" href={import.meta.env.BASE_URL}>{site.name}</a>
-    <nav aria-label="Contato">
+    <a class="logo" href={c.path}>{site.name}</a>
+    <nav aria-label={u.contact}>
       {site.socials.map((s) => <a href={s.href} target="_blank" rel="noopener me">{s.label}</a>)}
       {site.email && <a href={`mailto:${site.email}`}>{site.email}</a>}
       <a href={`https://wa.me/${site.whatsapp}`} target="_blank" rel="noopener">WhatsApp</a>
     </nav>
-    <p class="copy">© {year} {site.name}. Todas as artes são autorais e desenhadas à mão.</p>
+    <p class="copy">© {year} {site.name}. {u.copy}</p>
   </div>
 </footer>
 

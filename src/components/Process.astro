@@ -1,28 +1,33 @@
 ---
-import { steps } from '../data/site';
+import { content, type Lang } from '../i18n/content';
+interface Props { lang?: Lang }
+const c = content[Astro.props.lang ?? 'pt'];
+const u = c.ui.process;
+const { steps } = c;
+const f = u.file, tx = u.tex, nt = u.treeNotes;
 const total = steps.reduce((s, x) => s + x.days, 0);
 const roman = ['I', 'II', 'III', 'IV'];
 const tree = [
-  { d: 0, n: 'foice_dupla/', k: 'dir' },
-  { d: 1, n: 'foice_dupla.blend', k: 'blend', note: 'original, editável' },
+  { d: 0, n: `${f}/`, k: 'dir' },
+  { d: 1, n: `${f}.blend`, k: 'blend', note: nt.blend },
   { d: 1, n: 'export/', k: 'dir' },
-  { d: 2, n: 'foice_dupla.fbx', k: 'file', note: 'Unity e Unreal' },
-  { d: 2, n: 'foice_dupla.glb', k: 'file', note: 'Godot e Web' },
+  { d: 2, n: `${f}.fbx`, k: 'file', note: nt.fbx },
+  { d: 2, n: `${f}.glb`, k: 'file', note: nt.glb },
   { d: 1, n: 'textures/', k: 'dir' },
-  { d: 2, n: 'T_FoiceDupla_BaseColor.png', k: 'img' },
-  { d: 2, n: 'T_FoiceDupla_Normal.png', k: 'img' },
-  { d: 2, n: 'T_FoiceDupla_ORM.png', k: 'img', note: 'oclusão, rugosidade, metal' },
+  { d: 2, n: `T_${tx}_BaseColor.png`, k: 'img' },
+  { d: 2, n: `T_${tx}_Normal.png`, k: 'img' },
+  { d: 2, n: `T_${tx}_ORM.png`, k: 'img', note: nt.orm },
   { d: 1, n: 'concept/', k: 'dir' },
-  { d: 2, n: 'foice_dupla_sheet.png', k: 'img', note: 'frente, lado e costas' },
-  { d: 1, n: 'turntable.mp4', k: 'file', note: 'para o seu devlog' },
+  { d: 2, n: `${f}_sheet.png`, k: 'img', note: nt.sheet },
+  { d: 1, n: 'turntable.mp4', k: 'file', note: nt.turntable },
 ];
 ---
 <section id="processo" class="band paper tear-t tear-b">
   <div class="wrap">
     <div class="head reveal">
-      <p class="label">O ofício</p>
-      <h2>Do primeiro traço ao arquivo na engine em cerca de {total} dias.</h2>
-      <p class="lede">Prazo de referência para um prop. Você acompanha e aprova cada etapa, então nada chega de surpresa no final.</p>
+      <p class="label">{u.label}</p>
+      <h2>{u.h2(total)}</h2>
+      <p class="lede">{u.lede}</p>
     </div>
 
     <div class="path">
@@ -33,7 +38,7 @@ const tree = [
         {steps.map((s, i) => (
           <li class="reveal" style={`transition-delay:${i * 120}ms`}>
             <span class="num" aria-hidden="true">{roman[i]}</span>
-            <p class="days">{s.days} {s.days === 1 ? 'dia' : 'dias'}</p>
+            <p class="days">{s.days} {s.days === 1 ? u.day : u.days}</p>
             <h3>{s.title}</h3>
             <p>{s.text}</p>
           </li>
@@ -43,22 +48,19 @@ const tree = [
 
     <div class="deliver">
       <div class="reveal">
-        <p class="label">A recompensa</p>
-        <h2>O que chega na sua pasta.</h2>
-        <p class="lede">Nomes no padrão das engines, texturas separadas por canal e o .blend original. Abre e funciona, sem ajustar escala, pivô ou material.</p>
+        <p class="label">{u.rewardLabel}</p>
+        <h2>{u.rewardH2}</h2>
+        <p class="lede">{u.rewardLede}</p>
         <ul class="checks">
-          <li>Escala real em metros e pivô na base</li>
-          <li>UVs sem sobreposição, prontas para lightmap</li>
-          <li>Materiais testados na engine que você usa</li>
-          <li>Licença de uso comercial por escrito</li>
+          {u.checks.map((x) => <li>{x}</li>)}
         </ul>
       </div>
-      <div class="tree reveal" role="img" aria-label="Exemplo de pasta de entrega com arquivo .blend, exportações fbx e glb, texturas, concept e turntable">
-        <p class="zip">entrega_final.zip</p>
+      <div class="tree reveal" role="img" aria-label={u.treeLabel}>
+        <p class="zip">{u.zip}</p>
         <ul>
-          {tree.map((f) => (
-            <li style={`--d:${f.d}`} class={f.k}>
-              <span class="ico"></span><span class="n">{f.n}</span>{f.note && <span class="nt">{f.note}</span>}
+          {tree.map((t) => (
+            <li style={`--d:${t.d}`} class={t.k}>
+              <span class="ico"></span><span class="n">{t.n}</span>{t.note && <span class="nt">{t.note}</span>}
             </li>
           ))}
         </ul>

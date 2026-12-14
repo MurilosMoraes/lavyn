@@ -1,12 +1,16 @@
 ---
-import { faq } from '../data/site';
+import { content, type Lang } from '../i18n/content';
+interface Props { lang?: Lang }
+const c = content[Astro.props.lang ?? 'pt'];
+const u = c.ui.faq;
+const { faq } = c;
 ---
 <section id="faq" class="band dark">
   <div class="wrap grid">
     <div class="head reveal">
-      <p class="label">Antes de perguntar</p>
-      <h2>Dúvidas de quem vai encomendar.</h2>
-      <p class="lede">Não achou a sua? Mande no contrato acima ou no WhatsApp, que respondo junto com o orçamento.</p>
+      <p class="label">{u.label}</p>
+      <h2>{u.h2}</h2>
+      <p class="lede">{u.lede}</p>
     </div>
     <div class="list">
       {faq.map((f, i) => (

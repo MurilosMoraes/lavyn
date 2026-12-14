@@ -1,9 +1,13 @@
 ---
 import '../styles/global.css';
-import { site, faq } from '../data/site';
+import { site } from '../data/site';
+import { content, type Lang } from '../i18n/content';
 
-interface Props { title?: string; description?: string }
-const { title = site.title, description = site.description } = Astro.props;
+interface Props { title?: string; description?: string; lang?: Lang }
+const c = content[Astro.props.lang ?? 'pt'];
+const { title = c.title, description = c.description } = Astro.props;
+const { faq } = c;
+const alt = (l: Lang) => new URL(content[l].path, Astro.site ?? site.url).href;
 const canonical = new URL(Astro.url.pathname, Astro.site ?? site.url).href;
 const base = import.meta.env.BASE_URL.replace(/\/?$/, '/');
 const og = new URL(`${base}og.png`, Astro.site ?? site.url).href;
@@ -14,10 +18,10 @@ const jsonld = [
     '@type': 'ProfessionalService',
     name: `${site.name} · Game Art`,
     description,
-    url: site.url,
+    url: alt(c.lang),
     ...(site.email && { email: site.email }),
     areaServed: 'Worldwide',
-    serviceType: ['Assets 3D para jogos', 'Concept art', 'Modelagem 3D no Blender', 'Texturização'],
+    serviceType: c.services,
     sameAs: site.socials.map((s) => s.href),
   },
   {
@@ -28,18 +32,21 @@ const jsonld = [
 ];
 ---
 <!doctype html>
-<html lang="pt-BR">
+<html lang={c.htmlLang}>
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>{title}</title>
     <meta name="description" content={description} />
     <link rel="canonical" href={canonical} />
+    <link rel="alternate" hreflang="pt-BR" href={alt('pt')} />
+    <link rel="alternate" hreflang="en" href={alt('en')} />
+    <link rel="alternate" hreflang="x-default" href={alt('en')} />
     <link rel="icon" type="image/svg+xml" href={`${base}favicon.svg`} />
     <meta name="theme-color" content="#100e0c" />
 
     <meta property="og:type" content="website" />
-    <meta property="og:locale" content="pt_BR" />
+    <meta property="og:locale" content={c.ogLocale} />
     <meta property="og:title" content={title} />
     <meta property="og:description" content={description} />
     <meta property="og:url" content={canonical} />
