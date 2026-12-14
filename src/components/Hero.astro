@@ -1,8 +1,8 @@
 ---
 import { Image } from 'astro:assets';
 import { site } from '../data/site';
+import concept from '../assets/foice-ink.png';
 const home = import.meta.env.BASE_URL;
-import concept from '../assets/foice-lines.png';
 const modes = [
   { id: 'sketch', label: 'Esboço' },
   { id: 'wire', label: 'Malha' },
@@ -10,59 +10,47 @@ const modes = [
   { id: 'final', label: 'Final' },
 ];
 ---
-<header class="hero">
+<header class="hero paper tear-b">
   <nav class="wrap nav" aria-label="Principal">
-    <a class="logo" href={home} aria-label={`${site.name}, início`}>
-      <svg viewBox="0 0 64 64" width="36" height="36" aria-hidden="true"><path d="M32 6l20 26-20 26-20-26z" fill="none" stroke="#f2c14e" stroke-width="4" stroke-linejoin="round"/><path d="M24 20l8 22 8-22" fill="none" stroke="#5ce1ff" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/></svg>
-      <span class="gold-text">{site.name}</span>
-    </a>
+    <a class="logo" href={home} aria-label={`${site.name}, início`}>{site.name}</a>
     <div class="links">
       <a href="#portfolio">Inventário</a>
-      <a href="#processo">Missões</a>
-      <a href="#pacotes">Pacotes</a>
+      <a href="#processo">O ofício</a>
+      <a href="#pacotes">Contratos</a>
       <a href="#faq">Dúvidas</a>
     </div>
-    <a class="btn btn-gold nav-cta" href="#orcamento">Pedir orçamento</a>
+    <a class="btn btn-ink nav-cta" href="#orcamento">Encomendar</a>
   </nav>
 
   <div class="wrap grid">
     <div class="copy">
-      <p class="kicker"><span class="dot"></span> Agenda aberta para novas missões</p>
-      <h1 class="gold-text">Assets de fantasia para o seu jogo, do traço ao Blender.</h1>
+      <p class="label">Game art à mão · Blender</p>
+      <h1>Armas, relíquias e mundos sombrios para o seu jogo.</h1>
       <p class="sub">
-        Eu desenho à mão, modelo, texturizo e entrego exportado para Unity, Unreal ou Godot.
-        Você aprova cada etapa e recebe arquivos prontos para arrastar para a engine.
+        Eu desenho cada peça em nanquim, modelo no Blender e entrego pronta para Unity, Unreal ou Godot.
+        Do primeiro traço ao arquivo na engine, você aprova cada etapa.
       </p>
       <div class="ctas">
-        <a class="btn btn-gold" href="#orcamento">Forjar meu orçamento</a>
-        <a class="btn btn-ghost" href="#portfolio">Abrir inventário</a>
+        <a class="btn btn-blood" href="#orcamento">Encomendar um asset</a>
+        <a class="btn btn-line" href="#portfolio">Ver o inventário</a>
       </div>
       <ul class="facts">
-        <li><strong>.blend .fbx .glb</strong><span>em toda entrega</span></li>
-        <li><strong>2 rodadas</strong><span>de ajuste por etapa</span></li>
-        <li><strong>Uso comercial</strong><span>incluso na licença</span></li>
+        <li><strong>.blend · .fbx · .glb</strong>em toda entrega</li>
+        <li><strong>2 rodadas</strong>de ajuste por etapa</li>
+        <li><strong>Uso comercial</strong>incluso na licença</li>
       </ul>
     </div>
 
     <figure class="stage" id="stage">
-      <div class="frame">
-        <i class="c tl"></i><i class="c tr"></i><i class="c bl"></i><i class="c br"></i>
-        <div class="canvas-box" id="viewer">
-          <Image class="concept" src={concept} alt="Concept da foice dupla desenhado à mão pela Lavyn" widths={[320, 520, 840]} sizes="(max-width: 900px) 70vw, 34vw" loading="eager" fetchpriority="high" />
-          <canvas aria-label="Modelo 3D de demonstração da foice dupla. Arraste para girar." role="img"></canvas>
-        </div>
-
-        <div class="tooltip" aria-hidden="true">
-          <p class="t-name">Foice dupla</p>
-          <p class="t-rar">Item lendário · demonstração</p>
-          <dl>
-            <div><dt>Malha</dt><dd id="tt-tris">—</dd></div>
-            <div><dt>Concept</dt><dd>à mão</dd></div>
-            <div><dt>Formato</dt><dd>.glb</dd></div>
-          </dl>
-        </div>
+      <div class="canvas-box" id="viewer" data-mode="sketch">
+        <Image class="concept" src={concept} alt="Concept da foice dupla desenhado à mão pela Lavyn" widths={[320, 420]} sizes="(max-width: 900px) 60vw, 26vw" loading="eager" fetchpriority="high" />
+        <canvas aria-label="Modelo 3D de demonstração da foice dupla. Arraste para girar." role="img"></canvas>
+        <p class="note n-sketch" aria-hidden="true">o desenho vem primeiro</p>
+        <p class="note n-wire" aria-hidden="true">topologia limpa, <span class="tris">—</span> tris</p>
+        <p class="note n-clay" aria-hidden="true">volume e silhueta</p>
+        <p class="note n-final" aria-hidden="true">pronto para o jogo</p>
+        <span class="drag" aria-hidden="true">arraste para girar</span>
       </div>
-
       <figcaption>
         <div class="modes" role="group" aria-label="Etapas do asset">
           {modes.map((m, i) => (
@@ -71,7 +59,7 @@ const modes = [
             </button>
           ))}
         </div>
-        <p class="caption" id="caption" aria-live="polite">Esboço: o concept desenhado à mão, que define forma e silhueta.</p>
+        <p class="caption">Foice dupla: concept desenhado à mão. O 3D é uma demonstração do processo.</p>
       </figcaption>
     </figure>
   </div>
@@ -80,28 +68,19 @@ const modes = [
 <script>
   const MODES = ['sketch', 'wire', 'clay', 'final'] as const;
   type M = (typeof MODES)[number];
-  const caption = document.getElementById('caption')!;
   const buttons = [...document.querySelectorAll<HTMLButtonElement>('[data-mode]')];
-  const text = (m: M, tris: number) =>
-    ({
-      sketch: 'Esboço: o concept desenhado à mão, que define forma e silhueta.',
-      wire: `Malha: topologia limpa, ${tris.toLocaleString('pt-BR')} triângulos no total.`,
-      clay: 'Clay: volume e leitura do modelo, sem cor nenhuma.',
-      final: 'Final: material, luz e atmosfera no estilo do seu jogo.',
-    })[m];
-
   const box = document.getElementById('viewer')!;
   let viewer: { setMode: (m: M) => void; mode: M } | null = null;
   let auto: number | undefined;
 
   const select = (m: M, user = false) => {
     if (user) clearInterval(auto);
+    box.dataset.mode = m;
     viewer?.setMode(m);
     buttons.forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.mode === m)));
   };
   buttons.forEach((b) => b.addEventListener('click', () => select(b.dataset.mode as M, true)));
 
-  // Atalhos 1 a 4, como barra de habilidades
   addEventListener('keydown', (e) => {
     const el = e.target as HTMLElement;
     if (el.closest('input, textarea, select') || e.metaKey || e.ctrlKey || e.altKey) return;
@@ -112,85 +91,75 @@ const modes = [
   const load = async () => {
     try {
       const { mountViewer } = await import('../scripts/viewer');
-      viewer = mountViewer(box, (m, tris) => {
-        caption.textContent = text(m, tris);
-        document.getElementById('tt-tris')!.textContent = `${tris.toLocaleString('pt-BR')} tris`;
+      viewer = mountViewer(box, (_m, tris) => {
+        box.querySelectorAll('.tris').forEach((t) => (t.textContent = tris.toLocaleString('pt-BR')));
       });
       box.classList.add('ready');
+      // ?modo=final abre direto numa etapa (bom para mandar link ou conferir)
+      const forced = new URLSearchParams(location.search).get('modo') as M | null;
+      if (forced && MODES.includes(forced)) return select(forced, true);
       if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
-        auto = window.setInterval(() => {
-          select(MODES[(MODES.indexOf(viewer!.mode) + 1) % MODES.length]);
-        }, 3200);
+        auto = window.setInterval(() => select(MODES[(MODES.indexOf(viewer!.mode) + 1) % MODES.length]), 3400);
       }
       box.addEventListener('pointerdown', () => clearInterval(auto), { once: true });
-    } catch {
-      /* Sem WebGL: o esboço em SVG continua visível. */
+    } catch (err) {
+      // Sem WebGL: o desenho continua visível.
+      console.warn('[lavyn] 3D indisponível', err);
     }
   };
-  const idle = (window as any).requestIdleCallback ?? ((f: () => void) => setTimeout(f, 200));
-  idle(load);
+  // Dá tempo do desenho ser "passado a tinta" antes de carregar o 3D
+  setTimeout(() => {
+    const ric = (window as any).requestIdleCallback;
+    ric ? ric(load, { timeout: 1200 }) : load();
+  }, 1600);
 </script>
 
 <style>
-  .hero { position: relative; overflow: clip; padding-bottom: clamp(48px, 7vw, 96px);
-    background:
-      radial-gradient(ellipse 60% 55% at 72% 42%, rgb(138 92 255 / .38), transparent 70%),
-      radial-gradient(ellipse 40% 40% at 10% 90%, rgb(92 225 255 / .12), transparent 70%),
-      var(--night);
-  }
-  .hero::after { content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: 1px; background: linear-gradient(90deg, transparent, var(--gold), transparent); opacity: .5; }
-  .nav { position: relative; z-index: 3; display: flex; align-items: center; gap: 24px; padding-block: 18px; }
-  .logo { display: flex; align-items: center; gap: 10px; text-decoration: none; font: 900 26px var(--display); }
-  .links { display: flex; gap: 28px; margin-left: auto; font-family: var(--hud); font-weight: 500; }
-  .links a { text-decoration: none; color: var(--muted); padding-block: 10px; transition: color .2s; }
-  .links a:hover { color: var(--gold); }
-  .nav-cta { min-height: 46px; padding-inline: 20px; font-size: 15px; }
+  .hero { position: relative; z-index: 2; padding-bottom: clamp(40px, 6vw, 80px); }
+  .nav { position: relative; z-index: 3; display: flex; align-items: center; gap: 28px; padding-block: 18px; }
+  .logo { font: 800 40px/1 var(--display); text-decoration: none; letter-spacing: .01em; }
+  .links { display: flex; gap: 30px; margin-left: auto; font: 700 18px var(--sc); }
+  .links a { text-decoration: none; padding-block: 10px; color: var(--ink-2); background: linear-gradient(var(--blood), var(--blood)) 0 88% / 0 2px no-repeat; transition: background-size .3s, color .2s; }
+  .links a:hover { color: var(--ink); background-size: 100% 2px; }
+  .nav-cta { min-height: 46px; padding-inline: 22px; font-size: 17px; }
   @media (max-width: 860px) { .links { display: none; } .nav-cta { margin-left: auto; } }
 
-  .grid { position: relative; z-index: 2; display: grid; grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr); gap: clamp(24px, 4vw, 64px); align-items: center; padding-top: clamp(24px, 5vw, 56px); }
+  .grid { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); gap: clamp(24px, 4vw, 64px); align-items: center; padding-top: clamp(20px, 4vw, 48px); }
   @media (max-width: 900px) { .grid { grid-template-columns: minmax(0, 1fr); } }
 
-  .kicker { display: inline-flex; align-items: center; gap: 10px; font: 500 15px var(--hud); color: var(--mana); border: 1px solid rgb(92 225 255 / .35); background: rgb(92 225 255 / .08); padding: 8px 16px; margin-bottom: 26px; clip-path: var(--cut); }
-  .dot { width: 9px; height: 9px; border-radius: 50%; background: #5dff9b; box-shadow: 0 0 10px #5dff9b; animation: pulse 2s infinite; }
-  @keyframes pulse { 50% { opacity: .35; } }
-  h1 { font-size: clamp(36px, 5.4vw, 72px); filter: drop-shadow(0 4px 24px rgb(242 193 78 / .25)); }
-  .sub { margin-top: 24px; font-size: clamp(17px, 1.5vw, 20px); max-width: 54ch; color: var(--muted); }
-  .ctas { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 34px; }
-  .facts { list-style: none; padding: 20px 0 0; margin: 42px 0 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; border-top: 1px solid var(--line); }
-  .facts strong { display: block; font: 700 16px/1.2 var(--hud); color: var(--gold); }
-  .facts span { font-size: 14px; color: var(--muted); }
+  h1 { font-size: clamp(54px, 7.6vw, 112px); margin-top: 18px; }
+  .sub { margin-top: 26px; font-size: clamp(19px, 1.7vw, 23px); max-width: 50ch; color: var(--ink-2); }
+  .ctas { display: flex; flex-wrap: wrap; gap: 14px; margin-top: 36px; }
+  .facts { list-style: none; padding: 22px 0 0; margin: 44px 0 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 18px; position: relative; font-size: 16px; color: var(--ink-3); }
+  .facts::before { content: ''; position: absolute; top: 0; left: 0; right: 0; height: 2px; background: var(--ink); opacity: .7; }
+  .facts strong { display: block; font: 700 18px var(--sc); color: var(--ink); }
   @media (max-width: 480px) { .facts { grid-template-columns: minmax(0, 1fr); } }
 
   .stage { margin: 0; }
-  .frame { position: relative; padding: 14px; }
-  .c { position: absolute; width: 28px; height: 28px; border: 2px solid var(--gold); opacity: .8; }
-  .tl { top: 0; left: 0; border-right: 0; border-bottom: 0; }
-  .tr { top: 0; right: 0; border-left: 0; border-bottom: 0; }
-  .bl { bottom: 0; left: 0; border-right: 0; border-top: 0; }
-  .br { bottom: 0; right: 0; border-left: 0; border-top: 0; }
-  .canvas-box { position: relative; aspect-ratio: 4 / 5; width: 100%; max-height: 74vh; margin-inline: auto; background: radial-gradient(circle at 50% 58%, rgb(138 92 255 / .35), transparent 60%); touch-action: pan-y; }
+  .canvas-box { position: relative; aspect-ratio: 4 / 5; width: 100%; max-height: 78vh; margin-inline: auto; touch-action: pan-y; }
   .canvas-box canvas { position: absolute; inset: 0; width: 100%; height: 100%; cursor: grab; opacity: 0; transition: opacity .6s; }
   .canvas-box canvas:active { cursor: grabbing; }
-  .concept { position: absolute; inset: 4% 0; margin: auto; height: 92%; width: auto; max-width: 100%; object-fit: contain;
-    filter: drop-shadow(0 0 6px rgb(242 193 78 / .45));
-    transition: opacity .5s, transform .5s; pointer-events: none; }
+  .concept { position: absolute; inset: 3% 0; margin: auto; height: 94%; width: auto; max-width: 100%; object-fit: contain; pointer-events: none;
+    -webkit-mask: linear-gradient(180deg, #000 45%, transparent 55%) 0 100% / 100% 220% no-repeat;
+    mask: linear-gradient(180deg, #000 45%, transparent 55%) 0 100% / 100% 220% no-repeat;
+    animation: ink-in 1.6s cubic-bezier(.5,.1,.3,1) .2s forwards; transition: opacity .5s, transform .5s; }
+  @keyframes ink-in { to { -webkit-mask-position: 0 0; mask-position: 0 0; } }
+  @media (prefers-reduced-motion: reduce) { .concept { -webkit-mask: none; mask: none; } }
   .ready canvas { opacity: 1; }
-  .ready:not([data-mode='sketch']) .concept { opacity: 0; transform: scale(.96); }
+  .ready:not([data-mode='sketch']) .concept { opacity: 0; transform: scale(.97); }
 
-  .tooltip { position: absolute; right: clamp(4px, 2vw, 24px); top: clamp(20px, 6%, 48px); width: 190px; padding: 14px 16px; background: rgb(12 10 29 / .86); backdrop-filter: blur(6px); border: 1px solid rgb(92 225 255 / .5); box-shadow: 0 0 24px rgb(92 225 255 / .2); font-family: var(--hud); clip-path: var(--cut); }
-  .t-name { font: 700 17px var(--display); color: var(--mana); }
-  .t-rar { font-size: 13px; color: var(--muted); margin-bottom: 8px; }
-  .tooltip dl { margin: 0; display: grid; gap: 4px; font-size: 14px; }
-  .tooltip dl div { display: flex; justify-content: space-between; gap: 8px; }
-  .tooltip dt { color: var(--muted); }
-  .tooltip dd { margin: 0; font-weight: 700; }
-  @media (max-width: 520px) { .tooltip { display: none; } }
+  .note { position: absolute; left: 0; top: 6%; max-width: 13ch; font: italic 400 22px/1.15 var(--body); color: var(--blood); transform: rotate(-6deg); opacity: 0; transition: opacity .4s; pointer-events: none; }
+  .note::after { content: ''; display: block; width: 70px; height: 30px; margin: 6px 0 0 40px; border: solid var(--blood); border-width: 0 0 2px 2px; border-radius: 0 0 0 40px; transform: rotate(-20deg); }
+  [data-mode='sketch'] .n-sketch, [data-mode='wire'] .n-wire, [data-mode='clay'] .n-clay, [data-mode='final'] .n-final { opacity: 1; }
+  .drag { position: absolute; right: 0; bottom: 4%; font: italic 16px var(--body); color: var(--ink-3); }
 
   figcaption { display: grid; gap: 14px; justify-items: center; margin-top: 10px; }
   .modes { display: flex; gap: 6px; flex-wrap: wrap; justify-content: center; }
-  .modes button { display: inline-flex; align-items: center; gap: 10px; min-height: 46px; padding: 0 16px 0 8px; border: 1px solid var(--line); background: rgb(20 16 41 / .8); color: var(--ink); font: 700 15px var(--hud); cursor: pointer; clip-path: var(--cut); transition: background-color .25s, color .25s, border-color .25s; }
-  .modes kbd { display: grid; place-items: center; width: 26px; height: 26px; font: 700 13px var(--hud); background: rgb(255 255 255 / .08); border: 1px solid var(--line); border-radius: 4px; }
-  .modes button[aria-pressed='true'] { background: linear-gradient(180deg, #ffe08a, var(--gold) 50%, var(--gold-deep)); color: #2a1800; border-color: transparent; }
-  .modes button[aria-pressed='true'] kbd { background: rgb(0 0 0 / .15); border-color: transparent; }
-  .caption { font-size: 15px; color: var(--muted); text-align: center; min-height: 1.6em; }
+  .modes button { position: relative; isolation: isolate; display: inline-flex; align-items: center; gap: 10px; min-height: 46px; padding: 0 16px 0 10px; border: 0; background: none; color: var(--ink); font: 700 17px var(--sc); cursor: pointer; }
+  .modes button::before { content: ''; position: absolute; inset: 0; z-index: -1; background: var(--ink); -webkit-mask: var(--rough-box) 0 0 / 100% 100%; mask: var(--rough-box) 0 0 / 100% 100%; }
+  .modes kbd { font: 700 14px var(--body); color: var(--ink-3); }
+  .modes button[aria-pressed='true'] { color: var(--bone); }
+  .modes button[aria-pressed='true']::before { -webkit-mask-image: var(--rough-fill); mask-image: var(--rough-fill); }
+  .modes button[aria-pressed='true'] kbd { color: var(--bone-2); }
+  .caption { font: italic 16px var(--body); color: var(--ink-3); text-align: center; }
 </style>

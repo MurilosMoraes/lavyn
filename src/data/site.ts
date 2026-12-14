@@ -17,10 +17,10 @@ export const site = {
 
 export type Rarity = 'comum' | 'raro' | 'epico' | 'lendario';
 export const rarities: Record<Rarity, { label: string; color: string }> = {
-  comum: { label: 'Comum', color: '#b9b4cc' },
-  raro: { label: 'Raro', color: '#5ce1ff' },
-  epico: { label: 'Épico', color: '#b57bff' },
-  lendario: { label: 'Lendário', color: '#f2c14e' },
+  comum: { label: 'Comum', color: '#6b5f50' },
+  raro: { label: 'Raro', color: '#2f5d7c' },
+  epico: { label: 'Épico', color: '#5b3a78' },
+  lendario: { label: 'Lendário', color: '#8f1d22' },
 };
 
 // Artes do portfólio. Para adicionar uma nova: coloque a imagem em src/assets/portfolio/
