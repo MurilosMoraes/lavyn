@@ -21,7 +21,7 @@ const ptContent = {
   engines: pt.engines,
   formats: pt.formats,
   faq: pt.faq,
-  voices: pt.voices.map((v) => ({ file: v.file, ...v.pt })),
+  voices: pt.voices.map((v) => ({ file: v.file, image: v.image, ...v.pt })),
   services: ['Assets 3D para jogos', 'Concept art', 'Modelagem 3D no Blender', 'Texturização', 'Dublagem para jogos'],
   ui: {
     switchLang: { href: '/en/', label: 'EN', name: 'Read in English' },
@@ -209,7 +209,7 @@ const enContent: Content = {
     { q: 'Can you do just the 2D concept, without 3D?', a: 'Yes. Concept art, model sheets and item illustrations are available as a separate service, with shorter turnaround and lower prices.' },
     { q: 'My game is pixel art or 2D. Does this work?', a: 'It does. I can render the 3D models as sprites using your game’s camera angle and palette, with as many frames as the animation needs.' },
   ],
-  voices: pt.voices.map((v) => ({ file: v.file, ...v.en })),
+  voices: pt.voices.map((v) => ({ file: v.file, image: v.image, ...v.en })),
   services: ['3D game assets', 'Concept art', '3D modeling in Blender', 'Texturing', 'Voice acting'],
   ui: {
     switchLang: { href: '/', label: 'PT', name: 'Ler em português' },

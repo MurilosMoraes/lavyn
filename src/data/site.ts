@@ -38,12 +38,17 @@ export const portfolio: {
   { image: 'casa-vitoriana.jpg', title: 'Casa vitoriana', kind: 'Cenário · ilustração', note: 'Fachada, jardim e varanda em traço fino: base para modelar um ambiente inteiro', rarity: 'raro', wide: true },
 ];
 
-// Demos de voz. Coloque os áudios (mp3, m4a ou wav) em public/voz/ e liste aqui.
-// Enquanto a lista estiver vazia, a seção de voz não aparece no site.
+// Demos de voz. Coloque os áudios (mp3, m4a ou wav) em public/voz/ e os desenhos
+// dos personagens em src/assets/voz/, e liste aqui. Enquanto a lista estiver vazia,
+// a seção de voz não aparece no site. Exemplo:
+// { file: 'lume.mp3', image: 'lume.jpg',
+//   pt: { title: 'Lume', kind: 'Criança · medo', desc: 'Órfã perdida perto da cripta, com uma lanterna quase apagando.' },
+//   en: { title: 'Lume', kind: 'Child · fear', desc: 'An orphan lost near the crypt, holding a dying lantern.' } },
 export const voices: {
   file: string;
-  pt: { title: string; kind: string };
-  en: { title: string; kind: string };
+  image?: string;
+  pt: { title: string; kind: string; desc?: string };
+  en: { title: string; kind: string; desc?: string };
 }[] = [];
 
 export const steps = [

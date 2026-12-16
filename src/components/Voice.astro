@@ -1,7 +1,11 @@
 ---
 // Grimório de vozes: demos de dublagem com player próprio e onda desenhada em nanquim.
 // Só aparece quando houver áudios listados em `voices` (src/data/site.ts).
+import { Image } from 'astro:assets';
+import type { ImageMetadata } from 'astro';
 import { site } from '../data/site';
+const files = import.meta.glob<{ default: ImageMetadata }>('../assets/voz/*.{jpg,jpeg,png,webp}', { eager: true });
+const img = (name?: string) => (name ? files[`../assets/voz/${name}`]?.default : undefined);
 import { content, type Lang } from '../i18n/content';
 interface Props { lang?: Lang }
 const c = content[Astro.props.lang ?? 'pt'];
@@ -22,13 +26,17 @@ const tilt = [-1.2, 0.9, -0.6, 1.3];
       <div class="grid">
         <ul class="tomes">
           {voices.map((v, i) => (
-            <li class="tome reveal" style={`--rot:${tilt[i % tilt.length]}deg;transition-delay:${i * 90}ms`} data-src={`/voz/${v.file}`}>
+            <li class:list={['tome reveal', { pic: img(v.image) }]} style={`--rot:${tilt[i % tilt.length]}deg;transition-delay:${i * 90}ms`} data-src={`/voz/${v.file}`}>
+              {img(v.image) && (
+                <div class="portrait"><Image src={img(v.image)!} alt={`${v.title}: ${v.desc ?? v.kind}`} widths={[240, 400]} sizes="160px" /></div>
+              )}
               <button type="button" class="play" aria-label={`${u.play}: ${v.title}`} data-play={u.play} data-pause={u.pause}>
                 <svg viewBox="0 0 24 24" aria-hidden="true"><path class="i-play" d="M8 5.5v13l10.5-6.5z" /><path class="i-pause" d="M7 5h3.6v14H7zM13.4 5H17v14h-3.6z" /></svg>
               </button>
               <div class="body">
                 <h3>{v.title}</h3>
                 <p class="kind">{v.kind}</p>
+                {v.desc && <p class="desc">{v.desc}</p>}
                 <canvas class="wave" aria-hidden="true"></canvas>
                 <p class="time"><span class="cur">0:00</span> / <span class="dur">—</span></p>
               </div>
@@ -143,6 +151,11 @@ const tilt = [-1.2, 0.9, -0.6, 1.3];
   .tome.reveal { opacity: 0; transform: rotate(var(--rot)) translateY(24px); }
   .tome.reveal.in { opacity: 1; transform: rotate(var(--rot)); }
   .tome.reveal.in:hover, .tome.on { transform: rotate(0deg); border-color: rgb(210 74 79 / .6); }
+  .tome.pic { grid-template-columns: 140px auto minmax(0, 1fr); }
+  @media (max-width: 560px) { .tome.pic { grid-template-columns: 96px minmax(0, 1fr); } .tome.pic .play { grid-row: 2; grid-column: 1; justify-self: center; } .tome.pic .body { grid-row: 1 / span 2; grid-column: 2; } }
+  .portrait { background: var(--noise), var(--paper); padding: 8px; transform: rotate(-2deg); box-shadow: 0 8px 16px -6px rgb(0 0 0 / .7); }
+  .portrait :global(img) { width: 100%; height: auto; mix-blend-mode: multiply; }
+  .desc { font-size: 16px; color: var(--bone-2); margin-top: 4px; }
   .play { width: 64px; height: 64px; border-radius: 50%; border: 0; cursor: pointer; display: grid; place-items: center; color: #f3d9c9; background: radial-gradient(circle at 35% 30%, #c8454a, var(--blood) 55%, #5a1014); box-shadow: 0 4px 10px rgb(0 0 0 / .5), inset 0 0 0 5px rgb(0 0 0 / .18); transition: transform .2s; }
   .play:hover { transform: scale(1.06); }
   .play svg { width: 26px; height: 26px; fill: currentColor; }
