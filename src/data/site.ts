@@ -38,6 +38,14 @@ export const portfolio: {
   { image: 'casa-vitoriana.jpg', title: 'Casa vitoriana', kind: 'Cenário · ilustração', note: 'Fachada, jardim e varanda em traço fino: base para modelar um ambiente inteiro', rarity: 'raro', wide: true },
 ];
 
+// Demos de voz. Coloque os áudios (mp3, m4a ou wav) em public/voz/ e liste aqui.
+// Enquanto a lista estiver vazia, a seção de voz não aparece no site.
+export const voices: {
+  file: string;
+  pt: { title: string; kind: string };
+  en: { title: string; kind: string };
+}[] = [];
+
 export const steps = [
   {
     title: 'Briefing',

@@ -1,0 +1,160 @@
+---
+// Grimório de vozes: demos de dublagem com player próprio e onda desenhada em nanquim.
+// Só aparece quando houver áudios listados em `voices` (src/data/site.ts).
+import { site } from '../data/site';
+import { content, type Lang } from '../i18n/content';
+interface Props { lang?: Lang }
+const c = content[Astro.props.lang ?? 'pt'];
+const u = c.ui.voice;
+const { voices } = c;
+const wa = `https://wa.me/${site.whatsapp}?text=${encodeURIComponent(u.ctaMsg.replace('{name}', site.name))}`;
+const tilt = [-1.2, 0.9, -0.6, 1.3];
+---
+{voices.length > 0 && (
+  <section id="voz" class="band dark voice">
+    <div class="wrap">
+      <div class="head reveal">
+        <p class="label">{u.label}</p>
+        <h2>{u.h2}</h2>
+        <p class="lede">{u.lede}</p>
+      </div>
+
+      <div class="grid">
+        <ul class="tomes">
+          {voices.map((v, i) => (
+            <li class="tome reveal" style={`--rot:${tilt[i % tilt.length]}deg;transition-delay:${i * 90}ms`} data-src={`/voz/${v.file}`}>
+              <button type="button" class="play" aria-label={`${u.play}: ${v.title}`} data-play={u.play} data-pause={u.pause}>
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path class="i-play" d="M8 5.5v13l10.5-6.5z" /><path class="i-pause" d="M7 5h3.6v14H7zM13.4 5H17v14h-3.6z" /></svg>
+              </button>
+              <div class="body">
+                <h3>{v.title}</h3>
+                <p class="kind">{v.kind}</p>
+                <canvas class="wave" aria-hidden="true"></canvas>
+                <p class="time"><span class="cur">0:00</span> / <span class="dur">—</span></p>
+              </div>
+            </li>
+          ))}
+        </ul>
+
+        <aside class="offer reveal">
+          <ul>{u.offers.map((o) => <li>{o}</li>)}</ul>
+          <p class="delivery">{u.delivery}</p>
+          <a class="btn btn-blood" href={wa} target="_blank" rel="noopener">{u.cta}</a>
+        </aside>
+      </div>
+    </div>
+  </section>
+)}
+
+<script>
+  const INK = '#ece3cf';
+  const BLOOD = '#d24a4f';
+  const fmt = (s: number) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
+  let current: HTMLAudioElement | null = null;
+
+  document.querySelectorAll<HTMLLIElement>('.tome').forEach((tome) => {
+    const src = tome.dataset.src!;
+    const btn = tome.querySelector<HTMLButtonElement>('.play')!;
+    const canvas = tome.querySelector<HTMLCanvasElement>('.wave')!;
+    const cur = tome.querySelector('.cur')!;
+    const dur = tome.querySelector('.dur')!;
+    const audio = new Audio();
+    audio.preload = 'none';
+    audio.src = src;
+    let peaks: number[] = [];
+
+    // Onda em traços verticais tremidos, como hachura de pena
+    const draw = () => {
+      const w = canvas.clientWidth, h = canvas.clientHeight, dpr = Math.min(devicePixelRatio, 2);
+      if (!w) return;
+      canvas.width = w * dpr; canvas.height = h * dpr;
+      const ctx = canvas.getContext('2d')!;
+      ctx.scale(dpr, dpr);
+      const n = Math.max(24, Math.floor(w / 5));
+      const prog = audio.duration ? audio.currentTime / audio.duration : 0;
+      ctx.lineCap = 'round';
+      for (let i = 0; i < n; i++) {
+        const p = peaks.length ? peaks[Math.floor((i / n) * peaks.length)] : 0.08 + 0.06 * Math.abs(Math.sin(i * 1.7));
+        const x = (i + 0.5) * (w / n);
+        const amp = Math.max(0.06, p) * (h / 2 - 2);
+        const wob = Math.sin(i * 12.9) * 0.8;
+        ctx.strokeStyle = i / n <= prog ? BLOOD : INK;
+        ctx.globalAlpha = peaks.length ? 0.95 : 0.35;
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(x + wob, h / 2 - amp);
+        ctx.lineTo(x - wob, h / 2 + amp);
+        ctx.stroke();
+      }
+    };
+
+    // Lê o áudio só quando o cartão aparece na tela, para desenhar a onda real
+    const loadPeaks = async () => {
+      try {
+        const buf = await (await fetch(src)).arrayBuffer();
+        const ac = new (window.AudioContext || (window as any).webkitAudioContext)();
+        const data = (await ac.decodeAudioData(buf)).getChannelData(0);
+        ac.close();
+        const bins = 200, size = Math.floor(data.length / bins);
+        const raw = Array.from({ length: bins }, (_, b) => {
+          let m = 0;
+          for (let j = b * size; j < (b + 1) * size; j += 16) m = Math.max(m, Math.abs(data[j]));
+          return m;
+        });
+        const top = Math.max(...raw, 0.01);
+        peaks = raw.map((v) => v / top);
+        draw();
+      } catch { /* sem a onda real, fica o traço decorativo */ }
+    };
+    new IntersectionObserver(([e], o) => { if (e.isIntersecting) { o.disconnect(); loadPeaks(); } }, { rootMargin: '200px' }).observe(tome);
+    new ResizeObserver(draw).observe(canvas);
+
+    const setPlaying = (on: boolean) => {
+      tome.classList.toggle('on', on);
+      btn.setAttribute('aria-label', `${on ? btn.dataset.pause : btn.dataset.play}: ${tome.querySelector('h3')!.textContent}`);
+    };
+    btn.addEventListener('click', () => {
+      if (audio.paused) {
+        if (current && current !== audio) current.pause();
+        current = audio;
+        audio.play().catch(() => setPlaying(false));
+      } else audio.pause();
+    });
+    audio.addEventListener('play', () => setPlaying(true));
+    audio.addEventListener('pause', () => setPlaying(false));
+    audio.addEventListener('ended', () => { setPlaying(false); audio.currentTime = 0; draw(); });
+    audio.addEventListener('loadedmetadata', () => (dur.textContent = fmt(audio.duration)));
+    audio.addEventListener('timeupdate', () => { cur.textContent = fmt(audio.currentTime); draw(); });
+    // Clicar na onda pula para aquele ponto
+    canvas.addEventListener('click', (e) => {
+      if (!audio.duration) return;
+      audio.currentTime = (e.offsetX / canvas.clientWidth) * audio.duration;
+      draw();
+    });
+  });
+</script>
+
+<style>
+  .voice { background: var(--noise), radial-gradient(ellipse 50% 60% at 85% 20%, rgb(143 29 34 / .28), transparent 70%), var(--night); border-top: 1px solid rgb(236 227 207 / .1); }
+  .grid { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); gap: clamp(28px, 4vw, 64px); align-items: start; }
+  @media (max-width: 900px) { .grid { grid-template-columns: minmax(0, 1fr); } }
+  .tomes { list-style: none; margin: 0; padding: 0; display: grid; gap: 22px; }
+  .tome { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 20px; align-items: center; padding: 20px 22px; background: var(--noise), #1d1915; border: 1px solid rgb(236 227 207 / .14); box-shadow: 0 18px 30px -16px rgb(0 0 0 / .8); transform: rotate(var(--rot)); transition: transform .4s, border-color .3s; }
+  .tome.reveal { opacity: 0; transform: rotate(var(--rot)) translateY(24px); }
+  .tome.reveal.in { opacity: 1; transform: rotate(var(--rot)); }
+  .tome.reveal.in:hover, .tome.on { transform: rotate(0deg); border-color: rgb(210 74 79 / .6); }
+  .play { width: 64px; height: 64px; border-radius: 50%; border: 0; cursor: pointer; display: grid; place-items: center; color: #f3d9c9; background: radial-gradient(circle at 35% 30%, #c8454a, var(--blood) 55%, #5a1014); box-shadow: 0 4px 10px rgb(0 0 0 / .5), inset 0 0 0 5px rgb(0 0 0 / .18); transition: transform .2s; }
+  .play:hover { transform: scale(1.06); }
+  .play svg { width: 26px; height: 26px; fill: currentColor; }
+  .play .i-pause, .on .play .i-play { display: none; }
+  .on .play .i-pause { display: inline; }
+  .body h3 { font-size: 28px; color: var(--bone); }
+  .kind { font: 700 15px var(--sc); color: var(--bone-2); letter-spacing: .03em; }
+  .wave { display: block; width: 100%; height: 56px; margin-top: 10px; cursor: pointer; }
+  .time { font: italic 15px var(--body); color: var(--bone-2); margin-top: 4px; }
+  .offer { display: grid; gap: 18px; padding: clamp(24px, 3vw, 34px); color: var(--ink); background: var(--noise), radial-gradient(ellipse at 30% 20%, #f1e8d4, var(--paper) 60%, var(--paper-3)); box-shadow: 0 22px 34px -14px rgb(0 0 0 / .8); transform: rotate(1deg); }
+  .offer ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+  .offer li { display: flex; gap: 10px; font-size: 18px; }
+  .offer li::before { content: '✠'; color: var(--blood); font-size: 14px; margin-top: 4px; }
+  .delivery { font-style: italic; color: var(--ink-2); padding-top: 14px; border-top: 2px solid var(--ink); }
+</style>

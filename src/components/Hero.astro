@@ -15,6 +15,7 @@ const modes = ['sketch', 'wire', 'clay', 'final'].map((id, i) => ({ id, label: u
     <a class="logo" href={home} aria-label={`${site.name}, ${n.home}`}>{site.name}</a>
     <div class="links">
       <a href="#portfolio">{n.portfolio}</a>
+      {c.voices.length > 0 && <a href="#voz">{n.voice}</a>}
       <a href="#processo">{n.process}</a>
       <a href="#pacotes">{n.packages}</a>
       <a href="#faq">{n.faq}</a>

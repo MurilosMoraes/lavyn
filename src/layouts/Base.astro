@@ -6,7 +6,7 @@ import { content, type Lang } from '../i18n/content';
 interface Props { title?: string; description?: string; lang?: Lang }
 const c = content[Astro.props.lang ?? 'pt'];
 const { title = c.title, description = c.description } = Astro.props;
-const { faq } = c;
+const faq = c.voices.length ? [...c.faq, { q: c.ui.voice.faqQ, a: c.ui.voice.faqA }] : c.faq;
 const alt = (l: Lang) => new URL(content[l].path, Astro.site ?? site.url).href;
 const canonical = new URL(Astro.url.pathname, Astro.site ?? site.url).href;
 const base = import.meta.env.BASE_URL.replace(/\/?$/, '/');

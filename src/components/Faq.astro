@@ -3,7 +3,7 @@ import { content, type Lang } from '../i18n/content';
 interface Props { lang?: Lang }
 const c = content[Astro.props.lang ?? 'pt'];
 const u = c.ui.faq;
-const { faq } = c;
+const faq = c.voices.length ? [...c.faq, { q: c.ui.voice.faqQ, a: c.ui.voice.faqA }] : c.faq;
 ---
 <section id="faq" class="band dark">
   <div class="wrap grid">
